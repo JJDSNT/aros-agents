@@ -1,0 +1,18 @@
+# Core experiments
+
+Proposed falsifiable experiments, not executed tests or mandatory milestones. Start with deterministic mocks and internal contracts, no paid inference or public ABI.
+
+| Experiment | Evidence / rejection condition |
+|---|---|
+| E1 deterministic agent | objective-driven action without LLM; compare direct Exec implementation |
+| E2 async provider | explicit ownership and correlation; no premature reclamation |
+| E3 cancellation | enumerate completion/cancel/late reply races; no duplicate terminal outcome or UAF |
+| E4 multiple runs | serialized baseline then interleaving; detect deadlock and reentrancy |
+| E5 multiple clients | attach/detach/owner death; no accidental destruction or unauthorized access |
+| E6 provider failure | bounded quarantine, quiescence, healthy peer progress, unknown effects |
+| E7 resource limits | bounded queues, terminal delivery, cumulative accounting, fairness |
+| E8 meta-agent | deterministic factory/delegation with attenuated rights and bounded recursion |
+| E9 persistent identity | reactivation and revision compatibility; stale generation rejection |
+| E10 footprint | code/data/heap/stack/latency on hosted and constrained AROS; unused features measured |
+
+Use model/state exploration, fault injection, mutation tests and hosted sanitizers where available; verify target-specific behavior separately. Record configuration, baselines, repetitions, failures and limitations. No claim of 4 MiB feasibility without measurements. Reject abstractions that add complexity without demonstrable benefit.
