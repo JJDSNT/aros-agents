@@ -102,3 +102,8 @@ Make OS functionality and native agentic intelligence a coherent user experience
 ## Native Agentic Computing
 
 The native foundation for agentic computing on AROS. See [comparative agent infrastructure and terminology](docs/comparative-agent-infrastructure.md) for the distinction between the library, subsystem, environment and paradigm, and comparative research leads.
+
+## Simplicity and incremental adoption
+
+- [Recovering simplicity and scope](docs/simplicity-and-scope.md)
+- [Warp reference](docs/warp-reference.md)
