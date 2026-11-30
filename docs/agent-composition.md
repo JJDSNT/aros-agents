@@ -1,0 +1,3 @@
+# Agent composition and factory mechanisms
+
+Investigate instantiation, specialization, composition, synthesis and evolution as distinct operations. Compare declarative definitions, prompts, workflows, authorized skills and generated code; arbitrary native code execution is not a prerequisite. Keep team topology separate from ownership and authority. Delegation attenuates rights and shares aggregate budgets; bound depth, fan-out, cycles, queues and lifetime. Distinguish child cancellation from detached work and external effects. References: ADAS, AgentVerse, DyLAN and Magentic-One (paper-level). Test deterministic factory, temporary teams, recursion limits and partial failure before choosing APIs.
