@@ -15,3 +15,7 @@ Investigate agents as native system abstractions independent of application inte
 ## North star: experiential unity of OS and agency
 
 The goal is not merely an OS supporting agents, but a native agentic operating environment whose users need not manage the distinction between OS functions and agentic assistance. Integration visible in benefits, invisible in complexity, transparent in responsibility. See agentic-operating-environment.md and agentic-user-experience.md. This vision guides prior runtime research without requiring a monolithic implementation.
+
+## Terminology
+
+Native Agentic Computing is the paradigm; AROS Agentic Environment is the broader operating experience; agents.library is its proposed native foundation. Retain the aros-agents repository and library names. See comparative-agent-infrastructure.md.
