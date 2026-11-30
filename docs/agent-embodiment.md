@@ -1,0 +1,5 @@
+# Agent embodiment and representation
+
+Distinguish identity, cognitive strategy, representation and environment. A pet, Workbench panel, Shell or voice interface may represent an agent or an authorized view of a society of agents. An agent may have multiple representations or none, subject to its hosting policy; an application may own a private agent whose lifetime ends with it.
+
+[Pestinha](https://github.com/mille-okws/pestinha) documents continuous neural behavior, local learning and separate character memory. [OpenPets](https://github.com/OpenPetsHQ/openpets) documents companion identities, plugins, optional external integrations and host-owned assistant capabilities. Compare these as distinct paradigms, not projects to merge. Preserve application-specific body, animation, personality and domain logic. Investigate native behavioral cognition, deliberative cognition and hybrid strategies; do not require SNN or LLM support in the core. Test representation replacement, multiple views, identity fencing, close/detach and explicit ownership. No port changes or code reuse assumed.
