@@ -26,3 +26,5 @@ Detailed proposed E1 protocol: [e1-experiment-protocol.md](e1-experiment-protoco
 ## Preliminary E1 execution (2026-11-30)
 
 See [host smoke test and limitations](../experiments/e1/README.md). 49,152 differential steps passed in normal and ASan/UBSan Linux builds. E1 remains open: independent oracle, reusable binding, second behavior, real failure paths and native cost comparison pending. No ABI or architecture adoption.
+
+E1 reuse smoke test: two distinct synthetic strategies use one synchronous dispatcher; explicit expected assertions and four targeted mutants exercised on Linux. See experiments/e1/README.md for results and limits. Native baseline, lifecycle/fault coverage and measured benefit remain open.
