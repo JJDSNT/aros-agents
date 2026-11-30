@@ -1,0 +1,5 @@
+# Ambient intelligence and situated agents
+
+Investigate intelligence embedded in ordinary OS interaction rather than confined to a chatbot or avatar. Mark Weiser's ubiquitous computing and [The World is Not a Desktop](https://calmtech.com/papers/the-world-is-not-a-desktop) motivate calm, peripheral interaction. Rodney Brooks' situated intelligence and subsumption architecture motivate continuous perception and reactive behavior. Soar and LIDA provide alternative cognitive architecture research leads.
+
+Compare continuous, periodic, event-driven and task-oriented agents. A Run must not be a mandatory representation of an agent's entire existence. Separate perception, internal state, decision, action and feedback; support hybrid strategies without mandating an LLM or universal cognitive cycle. Pestinha's spiking neural network, conditioning and episodic learning are a concrete non-LLM case. Keep animation timing separate from cognition and remote waits. Investigate interruption cost, bounded sensing, consent, pause and quiet modes. Invisible complexity must not mean invisible surveillance or undisclosed consequential actions.
