@@ -48,3 +48,7 @@ Documentation-level analogies: [Fuchsia](https://fuchsia.dev/fuchsia-src/concept
 ## Classical agents and operational contracts
 
 See agent-computing.md and operational-semantics.md for FIPA/JADE, Jason/BDI, seL4 minimality, Orleans virtual actors, SCXML and Reactive Streams; concurrency-model.md for Akka and OTP. These are research leads and semantic analogies, not source audits or adopted dependencies.
+
+## Agentic environment and human interaction repertoire
+
+See the new environment research documents for JaCaMo/CArtAgO/MOISE, Brooks, Soar, LIDA, Weiser, Horvitz, Lumiere, App Intents, ARexx and MAPE-K. Pestinha and OpenPets are contrasting behavioral and assistant cases. References are research leads, not audited implementations or adopted dependencies.
