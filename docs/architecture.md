@@ -17,3 +17,7 @@ Investigate a minimal operational substrate beneath optional services and the ag
 ## Environment and interaction perspective
 
 Investigate individual cognition, agent society and native environment as complementary dimensions. Separate identity, mind, embodiment and environment. Ordinary applications may contribute observable state and typed capabilities without agents. Direct deterministic paths remain available. See agentic-operating-environment.md, intent-oriented-computing.md, system-context.md and agent-embodiment.md; these are logical boundaries, not required modules.
+
+## Situated and collective cognition
+
+Investigate existence, perception, awareness, cognition, action, society and evolution as logical dimensions. See native-environment-anatomy.md, agent-perception.md, federated-world-models.md and collective-cognition.md. Reuse native execution and IPC; compare optional coordination strategies against direct IPC. No mandatory central world model or scheduler changes.
