@@ -1,0 +1,3 @@
+# Metacognition
+
+Investigate reflection on strategies, context construction, tool selection, learning and evaluation, including meta-agents that propose improvements to their own learning mechanisms. Distinguish task cognition, individual metacognition, collective cognition and collective metacognition. Separate proposals from activation and authority; prevent circular self-validation, evaluator manipulation and unbounded recursive improvement. Compare deterministic evaluators, independent agents and human review. References: Reflexion, ACE, Darwin Gödel Machine and HyperAgents. Measure improvement, regression and cost against fixed baselines; no autonomous self-modification requirement.
