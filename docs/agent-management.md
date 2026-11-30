@@ -1,0 +1,3 @@
+# Agent management
+
+Investigate a logical management plane for authorized introspection, definition, instantiation, attachment, activation, monitoring, revision and retirement. Separate read-only metadata from sensitive context, credentials and mutable operations. Explicit authority for each target and action; a meta-agent cannot grant itself rights. Management operations have bounded cost, auditable provenance and deterministic outcomes where possible. Compare application-owned objects with optional shared registry/service; no mandatory global registry. Test concurrent revision, stale generations, unauthorized enumeration and management of meta-agents themselves.
