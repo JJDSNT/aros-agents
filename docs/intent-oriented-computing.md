@@ -1,0 +1,5 @@
+# Intent-oriented computing and native capabilities
+
+[Apple App Intents](https://developer.apple.com/documentation/appintents) and Amiga ARexx are research precedents for exposing application functionality independently of its UI. Investigate typed actions, entities, observable properties and events contributed by native applications. Agents & Artifacts/CArtAgO provides an environment-oriented analogy; its artifacts are not necessarily the same as media/output artifacts elsewhere in this repository.
+
+Separate user intent, interpretation, proposed action, authorization and deterministic execution. Explicit commands may bypass inference. Compare native callbacks, Exec ports, ARexx adapters and optional MCP interoperability. Preserve domain semantics, permissions, parameter validation, versioning, correlation and effects. No automatic exposure of arbitrary commands, credentials or files. Applications without AI should participate naturally. Investigate discovery, capability composition and ambiguity resolution without a mandatory global registry.
