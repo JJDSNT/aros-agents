@@ -60,3 +60,14 @@ Investigate optional mechanisms for experience-driven improvement beyond memory 
 - [agent supervision](docs/agent-supervision.md)
 - [agent evolution](docs/agent-evolution.md)
 - [metacognition](docs/metacognition.md)
+
+## Core semantics and validation research
+
+- [agent computing](docs/agent-computing.md)
+- [agent core](docs/agent-core.md)
+- [operational semantics](docs/operational-semantics.md)
+- [agent relations](docs/agent-relations.md)
+- [provider contracts](docs/provider-contracts.md)
+- [concurrency model](docs/concurrency-model.md)
+- [research decisions](docs/research-decisions.md)
+- [core experiments](docs/core-experiments.md)
