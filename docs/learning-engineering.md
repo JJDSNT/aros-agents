@@ -1,0 +1,7 @@
+# Learning engineering
+
+Research direction, not a selected architecture. Distinguish execution (achieving a task) from learning (improving future task performance). Memory retention is not evidence of learning. Investigate an optional learning loop: experience, reflection, hypothesis, evidence, validation, consolidation, application and reevaluation. A minimal agent need not learn; another may consume externally acquired knowledge without producing it. Separate execution and learning budgets, lifetimes and failure domains. Compare local, deferred and remote learning. No required model training or fine-tuning.
+
+Research repertoire (paper-level references, implementations and reported results not independently verified): [Reflexion](https://arxiv.org/abs/2303.11366), [ExpeL](https://arxiv.org/abs/2308.10144), [ACE](https://arxiv.org/abs/2510.04618), [ReasoningBank](https://arxiv.org/abs/2509.25140). Investigate reflection, transfer across tasks, incremental context updates and extraction of strategies from successes and failures. These are alternatives, not required algorithms.
+
+Candidate abstractions include experience and evaluation records, learning candidates, evidence, knowledge revisions, skill artifacts and optional learning/knowledge providers. No API names or binary placement decided. See experience-engineering.md, knowledge-engineering.md, collective-learning.md and continual-learning.md.
