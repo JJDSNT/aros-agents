@@ -15,3 +15,7 @@ Investigate bounded experience capture, external or local learning providers, sc
 ## Native subsystem and meta-agent research gates
 
 Before ABI selection, investigate identity/ownership/attachment, registry and activation, native IPC, shared provider scheduling and deterministic supervision. Compare library/service/hybrid costs. Prototype bounded factory and delegation with mock agents before model-driven composition; validate revision and authority contracts before evolution. No mandatory new service or implementation milestone.
+
+## Core research gates
+
+Use research-decisions.md and core-experiments.md to close hypotheses with evidence. Prioritize operational semantics, ownership and cancellation before higher-level services; compare direct Exec and mock providers before live inference.
