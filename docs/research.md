@@ -52,3 +52,7 @@ See agent-computing.md and operational-semantics.md for FIPA/JADE, Jason/BDI, se
 ## Agentic environment and human interaction repertoire
 
 See the new environment research documents for JaCaMo/CArtAgO/MOISE, Brooks, Soar, LIDA, Weiser, Horvitz, Lumiere, App Intents, ARexx and MAPE-K. Pestinha and OpenPets are contrasting behavioral and assistant cases. References are research leads, not audited implementations or adopted dependencies.
+
+## Situated and collective cognition repertoire
+
+See situational-awareness.md (Endsley), collective-cognition.md (Hearsay-II, Distributed Hearsay-II, Linda), attention-engineering.md (Global Workspace/LIDA), intentional-hybrid-cognition.md (BDI/3T), and agent-coherence.md. These are research leads, not adopted dependencies or audited implementations.
