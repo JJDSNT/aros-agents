@@ -62,3 +62,7 @@ See situational-awareness.md (Endsley), collective-cognition.md (Hearsay-II, Dis
 See [comparative agent infrastructure and terminology](comparative-agent-infrastructure.md) for Agent libOS, AIOS, AOS Core, JaCaMo, chonOS, AgentOS, Windows and historical Fuchsia Modular research leads. Verify primary sources before deriving requirements.
 
 [Warp](warp-reference.md) is a comparative reference for incremental agentic interaction, surface independence and measured improvement; not a native OS architecture or dependency.
+
+## Native agent-oriented programming
+
+See [AOP](agent-oriented-programming.md), [minimal anatomy](minimal-agent-anatomy.md), [programming model](agent-programming-model.md), [developer experience](agent-developer-experience.md) and [computational proportionality](computational-proportionality.md). Classical AOP references are comparative leads, not adopted languages.
