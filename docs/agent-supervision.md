@@ -1,0 +1,3 @@
+# Agent supervision
+
+Separate operational supervision (death detection, timeouts, resource enforcement, cancellation, bounded restart) from cognitive supervision (progress assessment, strategy revision, evaluation). [Erlang/OTP supervision](https://www.erlang.org/doc/system/sup_princ.html) offers restart strategies and intensity limits as analogies, not equivalent isolation. Investigate task ownership, generation fencing, bounded restart/backoff, failure escalation and quiescence. No LLM required for safety-critical enforcement. Restart does not undo external effects; reconcile unknown outcomes. Test supervisor death, restart storms, stuck providers and cancellation races.
