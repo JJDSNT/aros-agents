@@ -11,3 +11,7 @@ Before committing to an ABI, compare minimal loop and optional orchestration, co
 ## Optional learning research
 
 Investigate bounded experience capture, external or local learning providers, scoped knowledge retrieval and validation before selecting interfaces. Compare synchronous, deferred and remote consolidation; keep the minimal runtime independent. Learning evaluation must establish improvement beyond retention. No new mandatory milestone or dependency.
+
+## Native subsystem and meta-agent research gates
+
+Before ABI selection, investigate identity/ownership/attachment, registry and activation, native IPC, shared provider scheduling and deterministic supervision. Compare library/service/hybrid costs. Prototype bounded factory and delegation with mock agents before model-driven composition; validate revision and authority contracts before evolution. No mandatory new service or implementation milestone.
