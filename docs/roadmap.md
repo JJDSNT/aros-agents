@@ -35,3 +35,7 @@ Use the minimal vertical slice and evidence gates in simplicity-and-scope.md to 
 ## Convergence before core expansion
 
 Consolidate agent semantics, minimal anatomy, programming model, developer experience and computational proportionality. Use E1 as the first discriminating experiment, then E2/E3 where justified. Behavioral desktop, MIDI and shell mock examples test generality without modifying external projects. Higher-level collective research remains open, not a prerequisite.
+
+## Operational convergence gate
+
+Use e1-experiment-protocol.md and the five refined operational models to prepare an internal private deterministic prototype. Close E1 on its own evidence before expanding to E2/E3. Host harness results do not establish native AROS footprint or safety.
