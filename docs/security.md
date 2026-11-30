@@ -5,3 +5,7 @@ Treat model output, tool results, skills and discovery as untrusted. Host policy
 ## Harness boundaries
 
 Keep internal execution/security context separate from model-visible data. Bind approvals to capability identity and scope, not names alone. Memory, skills and middleware cannot grant authority. Revalidate artifact access and delegated authority; account for cumulative budgets across child runs. See context-engineering.md and memory-engineering.md.
+
+## Learning governance
+
+Treat experience-derived knowledge and shared skills as untrusted until validated for their scope; validation is not authorization. Prevent poisoning, circular evidence, cross-scope leakage and silent policy changes. Preserve provenance and support revocation. See knowledge-engineering.md and collective-learning.md.
