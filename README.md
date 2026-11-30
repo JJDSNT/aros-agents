@@ -85,3 +85,16 @@ Make OS functionality and native agentic intelligence a coherent user experience
 - [agentic user experience](docs/agentic-user-experience.md)
 - [system autonomy](docs/system-autonomy.md)
 - [agentic seamlessness](docs/agentic-seamlessness.md)
+
+## Native environment and collective cognition research
+
+- [native environment anatomy](docs/native-environment-anatomy.md)
+- [agent existence](docs/agent-existence.md)
+- [agent perception](docs/agent-perception.md)
+- [situational awareness](docs/situational-awareness.md)
+- [federated world models](docs/federated-world-models.md)
+- [collective cognition](docs/collective-cognition.md)
+- [attention engineering](docs/attention-engineering.md)
+- [intentional hybrid cognition](docs/intentional-hybrid-cognition.md)
+- [agent coherence](docs/agent-coherence.md)
+- [emergent system identity](docs/emergent-system-identity.md)
