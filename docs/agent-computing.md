@@ -1,0 +1,5 @@
+# Agent computing semantics
+
+Candidate operational definition: an identifiable computational entity selects actions in pursuit of objectives or intentions, using contextual state and available capabilities under explicit operational limits. A task, actor, workflow or model may implement an agent but is not necessarily one. Investigate the boundary against ordinary Exec tasks with a comparative baseline. Identity, decision strategy, objectives and lifecycle are candidate essentials; persistence, LLMs, learning and distributed communication are optional. Compare reactive, rule-based, state-machine, BDI, workflow, LLM and hybrid strategies without imposing a universal loop.
+
+Classical references: [FIPA specifications](http://www.fipa.org/repository/standardspecs.html), [JADE](https://jade.tilab.com/), [Jason/AgentSpeak](https://jason-lang.github.io/). FIPA management, directory and messaging are precedents, not required central services. BDI beliefs, desires and intentions are one decision model, not the public object model. Reference links are research leads, not implementation audits.
