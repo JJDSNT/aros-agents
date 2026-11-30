@@ -19,3 +19,7 @@ Before ABI selection, investigate identity/ownership/attachment, registry and ac
 ## Core research gates
 
 Use research-decisions.md and core-experiments.md to close hypotheses with evidence. Prioritize operational semantics, ownership and cancellation before higher-level services; compare direct Exec and mock providers before live inference.
+
+## Environment research direction
+
+Investigate native environment capabilities, continuous cognition and mixed-initiative interaction alongside core contracts. Compare a non-LLM behavioral agent and native specialist cooperation with manual baseline before claiming experiential unity. No mandatory UI or external platform. See agentic-seamlessness.md.
