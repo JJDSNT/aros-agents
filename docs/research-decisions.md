@@ -32,3 +32,7 @@ Established direction: native agentic environment and coherent OS/agent user exp
 Preliminary AROS source observations are recorded in native-environment-anatomy.md. Identity independent of hosting and optional cognitive strategies remain guiding directions. Open: sensor/actuator contracts, scoped subscriptions, federated world views, attention, shared workspaces, commitment and conflict resolution. No mandatory blackboard, BDI, tuple space or global broadcast. Close hypotheses through bounded native experiments and comparison with direct Exec mechanisms.
 
 Preserve a small independently useful operational baseline; core expansion requires evidence of necessary shared semantics or measured native benefit. See simplicity-and-scope.md for proposed experimental gates; no ABI decision.
+
+## Programming model hypotheses
+
+Semantic agent anatomy does not prescribe runtime fields. Existing languages, private execution and strategy-owned cognition remain sufficient candidate paths. Compare application-driven, event-driven and hosted activation; no universal loop or new language selected. Computational proportionality and developer ergonomics require measured comparison, not claims. See the five native AOP research documents.
