@@ -1,0 +1,24 @@
+# Research decision register
+
+Status: incubation. This register separates established project constraints from candidate design choices; it does not adopt an ABI.
+
+## Established constraints
+- Native OS-first infrastructure; applications specialize behavior.
+- Model/provider independence; remote inference is not remote agent identity.
+- No mandatory MCP, daemon, learning engine, model training or external knowledge system.
+- Preserve independent projects and private embedded execution.
+- Meta-agent role confers no intrinsic privilege; deterministic enforcement independent of inference.
+- No claims of kernel isolation, measured footprint or implementation readiness.
+
+## Open hypotheses and closure criteria
+| Question | Alternatives | Evidence required |
+|---|---|---|
+| Agent semantics | goal-oriented contract vs generic actor | meaningful advantage over direct Exec baseline |
+| Core boundary | minimal operations vs richer runtime | correctness, duplication and unused-feature cost |
+| Hosting | library/service/hybrid | ownership, task death, memory and latency |
+| Identity | private handles/scoped registry/persistent identity | stale references, attachment and restart |
+| Concurrency | serialized/interleaved/concurrent/cooperative | race, reentrancy, deadlock and fairness tests |
+| Providers | shared operational substrate vs separate contracts | typed semantics and cancellation without duplication |
+| Evolution | declarative revisions vs executable extensions | evaluation, authority, migration and regression |
+
+Record selected alternatives separately with rationale, evidence, revision and remaining limitations. Research references are not adopted dependencies.
