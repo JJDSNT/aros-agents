@@ -7,3 +7,7 @@ Research domains: lifecycle, orchestration, events, model abstraction, context, 
 ## Learning and knowledge evolution
 
 Extend the research scope from execution and retention to optional experience-driven learning and evolution of future behavior. Distinguish knowledge engineering (governed assets) from learning engineering (acquisition and improvement). Investigate independent execution and learning loops, including agents that only consume knowledge. See [learning engineering](learning-engineering.md). No required learning engine or external integration.
+
+## OS-first and meta-agent computing
+
+Investigate agents as native system abstractions independent of application interfaces, processes and model providers. Shared services and persistent hosting are optional; preserve private embedded agents. Meta-agents are ordinary agents with explicitly authorized management capabilities, not privileged system controllers. See [native subsystem](native-agent-subsystem.md) and [meta-agents](meta-agents.md).
