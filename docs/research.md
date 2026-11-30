@@ -56,3 +56,7 @@ See the new environment research documents for JaCaMo/CArtAgO/MOISE, Brooks, Soa
 ## Situated and collective cognition repertoire
 
 See situational-awareness.md (Endsley), collective-cognition.md (Hearsay-II, Distributed Hearsay-II, Linda), attention-engineering.md (Global Workspace/LIDA), intentional-hybrid-cognition.md (BDI/3T), and agent-coherence.md. These are research leads, not adopted dependencies or audited implementations.
+
+## Comparative agent infrastructure
+
+See [comparative agent infrastructure and terminology](comparative-agent-infrastructure.md) for Agent libOS, AIOS, AOS Core, JaCaMo, chonOS, AgentOS, Windows and historical Fuchsia Modular research leads. Verify primary sources before deriving requirements.
