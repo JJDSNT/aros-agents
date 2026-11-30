@@ -36,3 +36,7 @@ Standards: [MCP](https://modelcontextprotocol.io/), [A2A](https://a2a-protocol.o
 | Temporal | Retry policy documentation; source audit pending. |
 
 See the linked domain documents in README for source URLs and proposed experiments. No new dependencies selected, no builds or measurements; pin revisions before reuse.
+
+## Experience-driven and continual learning
+
+Paper-level repertoire: [Reflexion](https://arxiv.org/abs/2303.11366), [ExpeL](https://arxiv.org/abs/2308.10144), [ACE](https://arxiv.org/abs/2510.04618), [ReasoningBank](https://arxiv.org/abs/2509.25140), [Agent Workflow Memory](https://arxiv.org/abs/2409.07429), [Voyager](https://arxiv.org/abs/2305.16291), [SkillNet](https://arxiv.org/abs/2603.04448), [AgentCL](https://arxiv.org/abs/2606.02461). See learning-engineering.md and linked domain documents for research questions. No implementation audit, reproduced results or selected dependencies in this round.
