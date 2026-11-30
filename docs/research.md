@@ -44,3 +44,7 @@ Paper-level repertoire: [Reflexion](https://arxiv.org/abs/2303.11366), [ExpeL](h
 ## OS-first and meta-agent repertoire
 
 Documentation-level analogies: [Fuchsia](https://fuchsia.dev/fuchsia-src/concepts/components/v2), [D-Bus](https://dbus.freedesktop.org/doc/dbus-specification.html), [Android bound services](https://developer.android.com/develop/background-work/services/bound-services), [AICore](https://developer.android.com/ai/gemini-nano), [App Intents](https://developer.apple.com/documentation/appintents), [Windows AI models](https://learn.microsoft.com/en-us/windows/ai/models), [OTP supervision](https://www.erlang.org/doc/system/sup_princ.html). Paper-level repertoire: [AOS](https://arxiv.org/abs/2606.01508), [AgentKernel](https://arxiv.org/abs/2609.29647), [AgentCgroup](https://arxiv.org/abs/2602.09345), Magentic-One, ADAS, AgentVerse, DyLAN, Gödel Agent, Darwin Gödel Machine and HyperAgents (links in domain documents). Further reading: [Polaris](https://arxiv.org/abs/2603.23129), subject to verification. No new source audit, reproduced results or adopted dependencies.
+
+## Classical agents and operational contracts
+
+See agent-computing.md and operational-semantics.md for FIPA/JADE, Jason/BDI, seL4 minimality, Orleans virtual actors, SCXML and Reactive Streams; concurrency-model.md for Akka and OTP. These are research leads and semantic analogies, not source audits or adopted dependencies.
