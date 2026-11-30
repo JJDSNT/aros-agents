@@ -60,3 +60,5 @@ See situational-awareness.md (Endsley), collective-cognition.md (Hearsay-II, Dis
 ## Comparative agent infrastructure
 
 See [comparative agent infrastructure and terminology](comparative-agent-infrastructure.md) for Agent libOS, AIOS, AOS Core, JaCaMo, chonOS, AgentOS, Windows and historical Fuchsia Modular research leads. Verify primary sources before deriving requirements.
+
+[Warp](warp-reference.md) is a comparative reference for incremental agentic interaction, surface independence and measured improvement; not a native OS architecture or dependency.
