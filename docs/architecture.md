@@ -9,3 +9,7 @@ See [vision](vision.md), [harness engineering](harness-engineering.md), [context
 ## Native subsystem planes
 
 Logical management (introspection, composition, supervision, evolution), control (identity, lifecycle, registry, IPC, resources), execution (runtime, harness, orchestration, tools) and cognitive (models, context, memory, knowledge, learning) planes; governance crosses all planes. These are research responsibilities, not mandatory binaries. Compare library-centric, service-centric and hybrid arrangements. See native-agent-subsystem.md and meta-agents.md.
+
+## Core dependency hypothesis
+
+Investigate a minimal operational substrate beneath optional services and the agent ecosystem. See agent-core.md, operational-semantics.md, agent-relations.md, provider-contracts.md and concurrency-model.md. Logical planes do not mandate binary modules.
