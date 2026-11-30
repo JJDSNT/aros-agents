@@ -1,3 +1,7 @@
 # Architecture hypotheses
 
 Separate runtime, context, model adapter, tool adapter, policy and storage. Applications may embed agents or use optional agentsd. MCP is optional; native callbacks and ARexx are valid tool paths. A2A is a candidate delegation adapter. Reuse DNS-SD and MCP infrastructure rather than duplicating protocols. Investigate portable C and native Exec tasks, ports, signals, DOS and timer.device. No mandatory boot dependency or public ABI. Shared address space is not isolation. aros-mcp, MidiHub and OpenPets remain independent.
+
+## Expanded conceptual scope
+
+See [vision](vision.md), [harness engineering](harness-engineering.md), [context engineering](context-engineering.md), [memory](memory-engineering.md), [orchestration](orchestration.md) and [agent OS](agent-os.md). Separate reusable mechanisms from application strategies; these are research domains, not mandatory modules.
