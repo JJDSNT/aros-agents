@@ -1,0 +1,5 @@
+# Agent state model
+
+Candidate logical dimensions, not mandatory fields: definition revision; identity existence; activation generation; run progress; operation outcome; provider access/quiescence; strategy-owned cognitive state. Do not flatten these into a single enum. An inactive identity can exist; a completed run need not retire an agent; a cancelled operation may still retain provider references. Waiting is not CPU execution. Cognitive state is opaque to the operational core except explicitly exposed metadata.
+
+For E1, compare a private application-owned state machine with an internal agent wrapper. No persistence, global registry or concurrent runs required. Represent only dimensions exercised by the experiment. Check that maintenance behavior can become idle and resume without creating a new identity, and that completion of an achievement objective does not imply destruction. Test observable traces rather than imposing state names. See agent-existence.md and operational-semantics.md.
