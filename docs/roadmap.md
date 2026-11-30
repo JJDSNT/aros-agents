@@ -31,3 +31,7 @@ Continue source inspection of task.resource, application.library, Workbench, ARe
 ## Recovering simplicity
 
 Use the minimal vertical slice and evidence gates in simplicity-and-scope.md to bound experiments. Separate optional cognitive and collective services from necessary core semantics. Establish measured baseline costs before fixing numerical budgets.
+
+## Convergence before core expansion
+
+Consolidate agent semantics, minimal anatomy, programming model, developer experience and computational proportionality. Use E1 as the first discriminating experiment, then E2/E3 where justified. Behavioral desktop, MIDI and shell mock examples test generality without modifying external projects. Higher-level collective research remains open, not a prerequisite.
