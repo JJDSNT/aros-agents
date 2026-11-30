@@ -1,0 +1,7 @@
+# Native agent-oriented programming
+
+Research leads: [Shoham, Agent-Oriented Programming (1993)](https://doi.org/10.1016/0004-3702(93)90034-9), [Jason/AgentSpeak](https://jason-lang.github.io/), [Dastani, 2APL (2008)](https://doi.org/10.1007/s10458-008-9036-y), GOAL and 3APL. These are references from earlier research, not newly audited implementations. Investigate mental-state programming, commitments, declarative goals, event-driven plans and imperative integration. Do not require formal beliefs, BDI, a new language or interpreter.
+
+Compare procedural calls, objects, actors, events and dataflow against goal-oriented behavior. These are compatible paradigms, not disjoint classes. Actors can pursue goals and objects can implement agents. The candidate value of AOP is explicit reusable semantics for situated purposeful action, not unique computational expressiveness. Native C and existing languages should remain sufficient.
+
+Distinguish procedural requests, achievement objectives and maintenance objectives; these are semantic examples, not required runtime types. Compare a deterministic reactive controller, BDI strategy and model-based strategy. A strategy may keep its own representation of state and goals. Do not confuse a capability with authority to exercise it, a commitment with a completed effect, or a request with an objective. Test whether common mechanisms reduce duplicated lifecycle and interaction code compared with direct native implementations.
