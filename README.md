@@ -107,3 +107,11 @@ The native foundation for agentic computing on AROS. See [comparative agent infr
 
 - [Recovering simplicity and scope](docs/simplicity-and-scope.md)
 - [Warp reference](docs/warp-reference.md)
+
+## Native agent-oriented programming
+
+- [Agent-oriented programming](docs/agent-oriented-programming.md)
+- [Minimal agent anatomy](docs/minimal-agent-anatomy.md)
+- [Agent programming model](docs/agent-programming-model.md)
+- [Developer experience](docs/agent-developer-experience.md)
+- [Computational proportionality](docs/computational-proportionality.md)
