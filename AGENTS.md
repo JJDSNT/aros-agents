@@ -17,3 +17,5 @@ Read docs/native-environment-anatomy.md, agent-existence.md and agent-perception
 Consult docs/comparative-agent-infrastructure.md for comparative research and terminology. Treat external initiatives as research leads, not dependencies or mandatory architectural choices. Verify primary sources before deriving requirements.
 
 Before expanding core scope, consult docs/simplicity-and-scope.md. Preserve a minimal private deterministic agent baseline, compare native alternatives, and require evidence for core additions. Warp is an experience reference only (docs/warp-reference.md).
+
+For programming-model research, consult docs/agent-oriented-programming.md, docs/minimal-agent-anatomy.md, docs/agent-programming-model.md, docs/agent-developer-experience.md and docs/computational-proportionality.md. Treat semantic anatomy as distinct from API representation; compare direct native baselines before promoting core mechanisms.
