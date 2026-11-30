@@ -17,3 +17,7 @@ Agent identity, registration and discovery are not authorization. Meta-agents ha
 ## Seamless experience, explicit responsibility
 
 Do not conceal consequential agency, collect indiscriminate context or expand authority through a unified interface. Preserve scoped consent, revocation, attribution, manual control and deterministic execution. See system-context.md and system-autonomy.md.
+
+## Perception and collective state
+
+Scoped subscriptions, provenance, freshness, revocation and bounded delivery are required research concerns. Shared observations, hypotheses, intentions or workspace claims do not confer authority. Keep private domain state private; avoid global monitoring and broadcast. See agent-perception.md and agent-coherence.md.
