@@ -7,3 +7,7 @@ Open decisions: C versus C++ subset, allocation, ownership, provider contracts, 
 ## Additional research gates
 
 Before committing to an ABI, compare minimal loop and optional orchestration, context and memory providers, artifact references and bounded event delivery. Investigate durability separately from session persistence; evaluate task quality separately from correctness and footprint. See [evaluation](evaluation.md) and [durable execution](durable-execution.md). Existing milestone ordering remains provisional; no new mandatory dependencies.
+
+## Optional learning research
+
+Investigate bounded experience capture, external or local learning providers, scoped knowledge retrieval and validation before selecting interfaces. Compare synchronous, deferred and remote consolidation; keep the minimal runtime independent. Learning evaluation must establish improvement beyond retention. No new mandatory milestone or dependency.
