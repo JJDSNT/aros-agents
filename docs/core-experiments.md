@@ -16,3 +16,7 @@ Proposed falsifiable experiments, not executed tests or mandatory milestones. St
 | E10 footprint | code/data/heap/stack/latency on hosted and constrained AROS; unused features measured |
 
 Use model/state exploration, fault injection, mutation tests and hosted sanitizers where available; verify target-specific behavior separately. Record configuration, baselines, repetitions, failures and limitations. No claim of 4 MiB feasibility without measurements. Reject abstractions that add complexity without demonstrable benefit.
+
+## E1 convergence refinement
+
+Compare direct application/Exec baseline and candidate private deterministic agent using equivalent objective, observations and effects. Include achievement and maintenance behavior, dormant lifetime, explicit refusal, completion and cleanup. Record developer effort and incremental footprint using agent-developer-experience.md and computational-proportionality.md. Reject unnecessary mechanisms; defer asynchronous and shared cases until their own hypotheses are tested. No experiment has yet been executed by this documentation change.
