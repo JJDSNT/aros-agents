@@ -27,3 +27,7 @@ Investigate native environment capabilities, continuous cognition and mixed-init
 ## Native integration and collective cognition research
 
 Continue source inspection of task.resource, application.library, Workbench, ARexx, CAMD, DNS-SD and timer.device. Pin source revisions before implementation. Investigate perception and existence contracts, then bounded cooperation, conflict resolution and vertical demonstration. Preserve manual baseline and resource measurements.
+
+## Recovering simplicity
+
+Use the minimal vertical slice and evidence gates in simplicity-and-scope.md to bound experiments. Separate optional cognitive and collective services from necessary core semantics. Establish measured baseline costs before fixing numerical budgets.
