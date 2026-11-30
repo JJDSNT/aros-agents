@@ -1,0 +1,19 @@
+# Research repertoire
+
+Candidates, not selected dependencies. Selected source/build/license files inspected; no independent builds or AROS measurements. Pin revisions and audit transitive licenses before reuse.
+
+| Candidate | Evidence and questions |
+|---|---|
+| [MimiClaw](https://github.com/memovai/mimiclaw) | MIT, C, ESP-IDF/FreeRTOS, cJSON, remote inference. main/agent/agent_loop.c shows blocking loop and platform coupling. |
+| [FemtoClaw](https://github.com/manjunathshiva/femtoclaw) | MIT, similar loop, not independent validation; 4/8 KiB tool output buffers, total RAM unverified. |
+| [agent.cpp](https://github.com/amitverma-cf/agent.cpp) | MIT, C++20, C wrapper, optional graph/MCP/RAG/models. src/agent/arena.cpp grows dynamically; c_api.cpp has static runtime; executor/turn_executor.cpp uses filesystem and context compression. Published mock latency is not AROS footprint. |
+| [Amber](https://github.com/jtrefon/amber) | Apache-2.0, C++17, curl/OpenSSL/JSON, separable core, plugins, policies, deterministic trace replay. |
+| [Humanus.cpp](https://github.com/WHU-MYTH-Lab/humanus.cpp) | MIT, C++17, OpenSSL, threads, MCP coupled in build; experimental agent-as-service. |
+| [Mozilla agent.cpp](https://github.com/mozilla-ai/agent.cpp) | MIT, C++17, llama.cpp dependency, optional MCP client. |
+| [Wuwe](https://lkimuk.github.io/Wuwe/) | Modular architecture; audit pending. |
+| [OpenClaw](https://github.com/openclaw/openclaw) | Persistent gateway, scheduler, sessions, recovery. |
+| [OpenPets](https://github.com/OpenPetsHQ/openpets) | Pet Assistant, three MCP tools and leases; AROS port source unverified. |
+| [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | Workflows, sessions, governance. |
+| [Goose](https://github.com/block/goose) | Extensible harness; audit pending. |
+
+Standards: [MCP](https://modelcontextprotocol.io/), [A2A](https://a2a-protocol.org/), [Agent Skills](https://agentskills.io/), [DNS-SD agent discovery draft](https://datatracker.ietf.org/doc/draft-jakab-dawn-agent-discovery-mdns/) (not RFC).
