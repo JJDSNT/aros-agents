@@ -17,3 +17,7 @@ See core-experiments.md for falsifiable E1–E10 core experiments, including dir
 ## Experiential validation
 
 See agentic-seamlessness.md for proposed tests of native cooperation, offline operation, representation independence, manual override, attribution and mixed-initiative task effort. These complement core correctness experiments; none have been executed.
+
+## Situated and collective cognition experiments
+
+Extend core experiments with native event subscription teardown, source death, overflow/resync, stale observations, attention starvation, competing claims, conflicting authorized goals and manual override. Compare direct IPC and optional scoped workspace. Candidate MIDI vertical demonstration in emergent-system-identity.md; no results yet.
