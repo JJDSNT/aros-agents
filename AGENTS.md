@@ -11,3 +11,5 @@ Read docs/native-agent-subsystem.md and docs/meta-agents.md for OS-first work. P
 Read docs/research-decisions.md, docs/agent-core.md and docs/core-experiments.md before implementation proposals. Distinguish established constraints from hypotheses; compare direct Exec baseline and preserve optional services. No public ABI before evidence.
 
 Treat docs/agentic-operating-environment.md as the project north star and docs/agentic-seamlessness.md as proposed experiential validation. External agent integration is complementary, not the primary goal. Preserve direct OS interaction, continuous non-LLM agents, private agents, optional representations and explicit authority. Do not equate seamlessness with concealed actions or mandatory inference.
+
+Read docs/native-environment-anatomy.md, agent-existence.md and agent-perception.md before proposing native integration. Distinguish source observations from hypotheses; use public APIs and verify ownership/teardown. Read agent-coherence.md before proposing collective coordination. No mandatory cognitive architecture or global workspace.
