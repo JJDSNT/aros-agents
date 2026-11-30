@@ -1,0 +1,3 @@
+# Native agent communication
+
+Investigate typed send/request/reply, delegation, publication/subscription, discovery and cancellation using native Exec mechanisms where suitable. Separate identity from endpoint and generation; define ownership, correlation, ordering, backpressure, timeout, terminal completion and quiescence. No pointers on wire. Distinguish messaging from delegation of authority. Local communication need not use MCP; A2A and DNS-SD remain optional distributed adapters. Discovery is not authorization. Compare direct callbacks, ports and optional broker; task death and shared address space require explicit limits, not assumed isolation. Test stale replies, provider death, cycles, queue exhaustion and independent clients.
