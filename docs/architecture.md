@@ -13,3 +13,7 @@ Logical management (introspection, composition, supervision, evolution), control
 ## Core dependency hypothesis
 
 Investigate a minimal operational substrate beneath optional services and the agent ecosystem. See agent-core.md, operational-semantics.md, agent-relations.md, provider-contracts.md and concurrency-model.md. Logical planes do not mandate binary modules.
+
+## Environment and interaction perspective
+
+Investigate individual cognition, agent society and native environment as complementary dimensions. Separate identity, mind, embodiment and environment. Ordinary applications may contribute observable state and typed capabilities without agents. Direct deterministic paths remain available. See agentic-operating-environment.md, intent-oriented-computing.md, system-context.md and agent-embodiment.md; these are logical boundaries, not required modules.
