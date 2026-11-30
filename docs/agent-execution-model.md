@@ -1,0 +1,5 @@
+# Agent execution model
+
+Compare direct application calls, cooperative stepping and event-driven activation before hosted execution. E1 uses serialized private deterministic behavior as an experimental baseline, not a universal scheduler. Separate strategy decision, admission, authorization, effect and result even if a synchronous implementation collapses them into a call. A strategy can return no action, propose an action or finish an objective; no mandatory inference loop or plan object.
+
+Explicitly document callback context, blocking, ownership and reentrancy. A minimal baseline may reject reentrant submission rather than support it. No lock across external callbacks or waits. Bound work per activation and define progress responsibility; a cooperative agent cannot promise progress if the host never drives it. Deferred providers must correlate completion and separate terminal outcome from quiescence. Compare identical workloads, including idle cost and refusal paths. No worker/task per agent or scheduler modification presumed.
