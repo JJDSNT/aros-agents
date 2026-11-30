@@ -9,3 +9,5 @@ Read docs/learning-engineering.md when investigating learning capabilities. Dist
 Read docs/native-agent-subsystem.md and docs/meta-agents.md for OS-first work. Preserve native agent execution, application specialization, optional hosting and private embedded paths. Treat meta-agent operations as authorized ordinary capabilities; keep deterministic enforcement independent of inference. Do not infer a mandatory global registry or physical modules from logical planes.
 
 Read docs/research-decisions.md, docs/agent-core.md and docs/core-experiments.md before implementation proposals. Distinguish established constraints from hypotheses; compare direct Exec baseline and preserve optional services. No public ABI before evidence.
+
+Treat docs/agentic-operating-environment.md as the project north star and docs/agentic-seamlessness.md as proposed experiential validation. External agent integration is complementary, not the primary goal. Preserve direct OS interaction, continuous non-LLM agents, private agents, optional representations and explicit authority. Do not equate seamlessness with concealed actions or mandatory inference.
