@@ -11,3 +11,5 @@ Add context compaction correlation, memory scope isolation, artifact lifetime, d
 ## OS-first and meta-agent experiments
 
 Compare two applications sharing a provider, two interfaces attaching to one persistent identity, private embedded agents, owner death, stale handles, duplicate activation, provider failure and bounded restart. Test native pet identity independent of visual interface, deterministic agent factory, bounded recursive delegation, unauthorized management, definition revision pinning and negative transfer. Measure code, heap, stack, latency and queues across embedded and hosted alternatives; no tests executed yet.
+
+See core-experiments.md for falsifiable E1–E10 core experiments, including direct Exec baseline, cancellation races, ownership, provider failure and measured unused-feature cost. No experiments executed yet.
