@@ -1,10 +1,10 @@
 # AROS Agents
 
-Native, embeddable agent computing infrastructure for AROS, investigating extensible runtime and harness mechanisms for agent execution, context engineering, memory, orchestration and interoperability independently of models and providers.
+Native agent computing infrastructure for AROS, investigating agents as system-level computational abstractions with reusable mechanisms for execution, cognition, communication, learning, composition and resource management, independently of models and providers.
 
 ## Vision
 
-`agents.library` is a proposed reusable native runtime for agent execution. Applications may embed agents directly; an optional `agentsd` could host persistent agents. Neither component is required by [aros-mcp](https://github.com/JJDSNT/aros-mcp). MCP is one possible tool integration, not a prerequisite for local tools. Inference may run locally or remotely.
+`agents.library` is a proposed native system API for agent computing, not an application-specific framework. The OS supplies reusable mechanisms; applications specialize behavior. Remote inference does not make a locally coordinated agent external. Applications may embed agents directly; an optional `agentsd` could host persistent agents. Neither component is required by [aros-mcp](https://github.com/JJDSNT/aros-mcp). MCP is one possible tool integration, not a prerequisite for local tools. Inference may run locally or remotely.
 
 ## Status
 
@@ -42,3 +42,21 @@ Investigate optional mechanisms for experience-driven improvement beyond memory 
 - [knowledge engineering](docs/knowledge-engineering.md)
 - [collective learning](docs/collective-learning.md)
 - [continual learning](docs/continual-learning.md)
+
+## Native agent subsystem research
+
+- [native agent subsystem](docs/native-agent-subsystem.md)
+- [agent identity](docs/agent-identity.md)
+- [agent ipc](docs/agent-ipc.md)
+- [system agent services](docs/system-agent-services.md)
+- [agent resource management](docs/agent-resource-management.md)
+- [desktop integration](docs/desktop-integration.md)
+
+## Meta-agent computing research
+
+- [meta agents](docs/meta-agents.md)
+- [agent management](docs/agent-management.md)
+- [agent composition](docs/agent-composition.md)
+- [agent supervision](docs/agent-supervision.md)
+- [agent evolution](docs/agent-evolution.md)
+- [metacognition](docs/metacognition.md)
