@@ -13,3 +13,7 @@ Treat experience-derived knowledge and shared skills as untrusted until validate
 ## Native management authority
 
 Agent identity, registration and discovery are not authorization. Meta-agents have no inherent privilege; mediate introspection, creation, delegation and revision with explicit scope, cumulative budgets and deterministic enforcement. Shared providers do not imply shared credentials or memory. Generated definitions and skills are untrusted. No kernel isolation claim. See agent-management.md and agent-evolution.md.
+
+## Seamless experience, explicit responsibility
+
+Do not conceal consequential agency, collect indiscriminate context or expand authority through a unified interface. Preserve scoped consent, revocation, attribution, manual control and deterministic execution. See system-context.md and system-autonomy.md.
