@@ -1,6 +1,6 @@
 # AROS Agents
 
-Native agent runtime infrastructure for AROS, enabling applications to host, orchestrate and execute AI agents independently of models and providers.
+Native, embeddable agent computing infrastructure for AROS, investigating extensible runtime and harness mechanisms for agent execution, context engineering, memory, orchestration and interoperability independently of models and providers.
 
 ## Vision
 
@@ -20,3 +20,15 @@ Research and architecture incubation only. No implementation, public ABI, portab
 - [Security](docs/security.md)
 - [Use cases and validation](docs/validation.md)
 - [Roadmap and open decisions](docs/roadmap.md)
+
+## Expanded research
+
+- [vision](docs/vision.md)
+- [harness engineering](docs/harness-engineering.md)
+- [context engineering](docs/context-engineering.md)
+- [memory engineering](docs/memory-engineering.md)
+- [orchestration](docs/orchestration.md)
+- [durable execution](docs/durable-execution.md)
+- [artifacts](docs/artifacts.md)
+- [evaluation](docs/evaluation.md)
+- [agent os](docs/agent-os.md)
