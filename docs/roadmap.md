@@ -3,3 +3,7 @@
 R0: audit candidates, pin revisions, identify reuse and measure minimal builds. R1: internal runtime prototype with mock models/tools, budgets, lifecycle model and mutants. R2: native integration and small profile measurements. R3: protected remote model adapter and optional MCP adapter; OpenPets and MIDI exercises. R4: evaluate persistence, skills, A2A and agentsd. R5: public ABI only after evidence and review.
 
 Open decisions: C versus C++ subset, allocation, ownership, provider contracts, context, storage, identity, policy, scheduling, protocol versions, distribution and license. No upstream code or mandatory dependency approved. Independent of aros-mcp milestones.
+
+## Additional research gates
+
+Before committing to an ABI, compare minimal loop and optional orchestration, context and memory providers, artifact references and bounded event delivery. Investigate durability separately from session persistence; evaluate task quality separately from correctness and footprint. See [evaluation](evaluation.md) and [durable execution](durable-execution.md). Existing milestone ordering remains provisional; no new mandatory dependencies.
