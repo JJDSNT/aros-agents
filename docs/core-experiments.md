@@ -20,3 +20,5 @@ Use model/state exploration, fault injection, mutation tests and hosted sanitize
 ## E1 convergence refinement
 
 Compare direct application/Exec baseline and candidate private deterministic agent using equivalent objective, observations and effects. Include achievement and maintenance behavior, dormant lifetime, explicit refusal, completion and cleanup. Record developer effort and incremental footprint using agent-developer-experience.md and computational-proportionality.md. Reject unnecessary mechanisms; defer asynchronous and shared cases until their own hypotheses are tested. No experiment has yet been executed by this documentation change.
+
+Detailed proposed E1 protocol: [e1-experiment-protocol.md](e1-experiment-protocol.md). Use identical strategy and synthetic traces in direct and candidate paths; report semantic evidence and measured cost separately. No execution evidence yet.
