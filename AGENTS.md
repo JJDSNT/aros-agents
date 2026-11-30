@@ -15,3 +15,5 @@ Treat docs/agentic-operating-environment.md as the project north star and docs/a
 Read docs/native-environment-anatomy.md, agent-existence.md and agent-perception.md before proposing native integration. Distinguish source observations from hypotheses; use public APIs and verify ownership/teardown. Read agent-coherence.md before proposing collective coordination. No mandatory cognitive architecture or global workspace.
 
 Consult docs/comparative-agent-infrastructure.md for comparative research and terminology. Treat external initiatives as research leads, not dependencies or mandatory architectural choices. Verify primary sources before deriving requirements.
+
+Before expanding core scope, consult docs/simplicity-and-scope.md. Preserve a minimal private deterministic agent baseline, compare native alternatives, and require evidence for core additions. Warp is an experience reference only (docs/warp-reference.md).
