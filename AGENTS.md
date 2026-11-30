@@ -19,3 +19,5 @@ Consult docs/comparative-agent-infrastructure.md for comparative research and te
 Before expanding core scope, consult docs/simplicity-and-scope.md. Preserve a minimal private deterministic agent baseline, compare native alternatives, and require evidence for core additions. Warp is an experience reference only (docs/warp-reference.md).
 
 For programming-model research, consult docs/agent-oriented-programming.md, docs/minimal-agent-anatomy.md, docs/agent-programming-model.md, docs/agent-developer-experience.md and docs/computational-proportionality.md. Treat semantic anatomy as distinct from API representation; compare direct native baselines before promoting core mechanisms.
+
+For operational convergence consult the five agent state/lifecycle/execution/interaction/capability model documents and docs/e1-experiment-protocol.md. These are candidate semantics, not mandatory API objects. E1 compares equivalent direct and candidate implementations; do not expand its scope to deferred or shared execution.
