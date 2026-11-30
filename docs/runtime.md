@@ -1,0 +1,3 @@
+# Runtime and lifecycle
+
+Investigate explicit asynchronous states: created, ready, waiting for model/approval/tool, terminal, reclaimed. Define ownership, cancellation versus quiescence, one local terminal outcome, late replies and generations. Cancellation is not undo; reconcile unknown effects before retry. Bound context bytes, tool results, queues, iterations, time, tokens and cost; account for cumulative consumption. Streaming requires backpressure and explicit truncation or artifact references. No silent schema weakening. Explore incremental history and optional compression. Compare synchronous and deferred paths; no mandatory workers. Mock models and tools before live inference.
