@@ -11,3 +11,7 @@ Extend the research scope from execution and retention to optional experience-dr
 ## OS-first and meta-agent computing
 
 Investigate agents as native system abstractions independent of application interfaces, processes and model providers. Shared services and persistent hosting are optional; preserve private embedded agents. Meta-agents are ordinary agents with explicitly authorized management capabilities, not privileged system controllers. See [native subsystem](native-agent-subsystem.md) and [meta-agents](meta-agents.md).
+
+## North star: experiential unity of OS and agency
+
+The goal is not merely an OS supporting agents, but a native agentic operating environment whose users need not manage the distinction between OS functions and agentic assistance. Integration visible in benefits, invisible in complexity, transparent in responsibility. See agentic-operating-environment.md and agentic-user-experience.md. This vision guides prior runtime research without requiring a monolithic implementation.
