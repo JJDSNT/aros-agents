@@ -13,3 +13,5 @@ Read docs/research-decisions.md, docs/agent-core.md and docs/core-experiments.md
 Treat docs/agentic-operating-environment.md as the project north star and docs/agentic-seamlessness.md as proposed experiential validation. External agent integration is complementary, not the primary goal. Preserve direct OS interaction, continuous non-LLM agents, private agents, optional representations and explicit authority. Do not equate seamlessness with concealed actions or mandatory inference.
 
 Read docs/native-environment-anatomy.md, agent-existence.md and agent-perception.md before proposing native integration. Distinguish source observations from hypotheses; use public APIs and verify ownership/teardown. Read agent-coherence.md before proposing collective coordination. No mandatory cognitive architecture or global workspace.
+
+Consult docs/comparative-agent-infrastructure.md for comparative research and terminology. Treat external initiatives as research leads, not dependencies or mandatory architectural choices. Verify primary sources before deriving requirements.
