@@ -1,0 +1,5 @@
+# Minimal agent core
+
+Investigate core, optional services and ecosystem as dependency boundaries, not binary modules. Core candidates: identity, ownership, lifecycle, run and operation contracts, events/results, mediated capabilities, provider lifetime, authority and accounting. Services may implement inference, context construction, memory, knowledge, learning, evaluation, persistence and orchestration. Applications and meta-agents specialize behavior. Core must not require these optional implementations.
+
+Minimality test: include a mechanism only if external implementation would compromise essential shared contracts or coherent native use; compare cost and duplication against direct Exec use. [seL4](https://docs.sel4.systems/projects/sel4/) is a mechanism/policy analogy, not an isolation claim. Investigate private embedded, extended and distributed profiles as capability combinations, not CPU-specific product editions. Meta-agents should reuse ordinary management capabilities rather than require a second runtime. No public ABI or fixed object count.
