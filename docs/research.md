@@ -17,3 +17,22 @@ Candidates, not selected dependencies. Selected source/build/license files inspe
 | [Goose](https://github.com/block/goose) | Extensible harness; audit pending. |
 
 Standards: [MCP](https://modelcontextprotocol.io/), [A2A](https://a2a-protocol.org/), [Agent Skills](https://agentskills.io/), [DNS-SD agent discovery draft](https://datatracker.ietf.org/doc/draft-jakab-dawn-agent-discovery-mdns/) (not RFC).
+
+## Expanded repertoire (2026-11-30)
+
+| Reference | Evidence and scope |
+|---|---|
+| LangChain | ModelRequest and middleware source; structured context and hooks. |
+| LangGraph | Checkpoint base source; state/storage separation. |
+| Google ADK | Runner, invocation context, session and artifact service source. |
+| Deep Agents | README; higher-level harness strategies. |
+| Pi | Changelog only; core/durability separation; source audit pending. |
+| Letta / Mem0 | Historical memory schema and scoped memory implementation; current Letta Code README. |
+| AIOS / Cerebrum | AIOS README; OS resource abstraction; papers and SDK audit pending. |
+| AutoGen Core | AgentRuntime protocol source; message semantics. |
+| OpenAI Agents SDK | Run context and session source; approval identity and cancellation. |
+| Pydantic AI | README; typed composable capabilities and separate graph/evals. |
+| Semantic Kernel / Microsoft Agent Framework | Semantic Kernel README identifies successor; direct MAF fetch failed. |
+| Temporal | Retry policy documentation; source audit pending. |
+
+See the linked domain documents in README for source URLs and proposed experiments. No new dependencies selected, no builds or measurements; pin revisions before reuse.
