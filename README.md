@@ -115,3 +115,12 @@ The native foundation for agentic computing on AROS. See [comparative agent infr
 - [Agent programming model](docs/agent-programming-model.md)
 - [Developer experience](docs/agent-developer-experience.md)
 - [Computational proportionality](docs/computational-proportionality.md)
+
+## Operational model convergence
+
+- [State model](docs/agent-state-model.md)
+- [Lifecycle model](docs/agent-lifecycle-model.md)
+- [Execution model](docs/agent-execution-model.md)
+- [Interaction model](docs/agent-interaction-model.md)
+- [Capability model](docs/agent-capability-model.md)
+- [E1 experiment protocol](docs/e1-experiment-protocol.md)
