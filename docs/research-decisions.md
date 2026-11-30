@@ -22,3 +22,7 @@ Status: incubation. This register separates established project constraints from
 | Evolution | declarative revisions vs executable extensions | evaluation, authority, migration and regression |
 
 Record selected alternatives separately with rationale, evidence, revision and remaining limitations. Research references are not adopted dependencies.
+
+## Vision clarification
+
+Established direction: native agentic environment and coherent OS/agent user experience; external cooperation optional. Open hypotheses: system context boundaries, embodiment, continuous cognition, capability exposure, mixed initiative and autonomy policies. No mandatory assistant, avatar, global context or inference. Validate with agentic-seamlessness.md.
