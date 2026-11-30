@@ -1,0 +1,5 @@
+# Native agent computing infrastructure
+
+Research proposal, not an adopted ABI or implementation commitment. agents.library should be investigated as reusable native infrastructure for execution and harness construction, not a general-purpose assistant or a port of a Python framework. Distinguish SDK (developer contract), runtime (execution), harness (context and behavior around a model), and framework (higher-level composition). Applications may embed a minimal loop or specialize it. Optional agentsd may host persistent agents. No mandatory boot service, inference engine, MCP dependency or graph executor.
+
+Research domains: lifecycle, orchestration, events, model abstraction, context, memory, tools, delegation, artifacts, governance, durability and evaluation. These are domains, not required binary modules. Prefer mechanisms over prescribed strategies; host policy remains authoritative. Compare callback-only, deferred and hosted implementations with measured resource costs. See [AIOS](https://github.com/agiresearch/AIOS) and [Cerebrum](https://github.com/agiresearch/Cerebrum) for OS-level resource abstractions, not evidence that AROS needs a new kernel.
