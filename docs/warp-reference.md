@@ -1,0 +1,7 @@
+# Warp as an agentic experience reference
+
+Source: [Warp official homepage](https://www.warp.dev/), inspected 2026-11-30. The site describes separate Terminal, Agent CLI and Factories products. Factories describes versioned configuration, specialized agents, triggers, runners, skills, evaluation, benchmarks, improvement loops, configurable models/harnesses and deployment options. Product claims are not independent validation.
+
+Research relevance: coexistence of traditional interaction and agentic assistance, separation of interface from execution and coordination, incremental adoption, versioned composition and measured improvement. Compare AROS Shell/Workbench as optional surfaces for native agents; preserve explicit commands and manual interaction without model inference. Investigate handoff, progress, cancellation, attribution and authorized continuity across interfaces. Compare simple direct invocation against delegated execution.
+
+Factories is a software-development platform, not an OS subsystem; its MCP-capable coding-agent model, cloud infrastructure and orchestration choices are not requirements for agents.library. Consider configuration and evaluation concepts at optional service/ecosystem level. No Warp dependency, port, shell replacement or mandatory factory architecture proposed. Source implementation and terminal-specific interaction details remain to be investigated.
