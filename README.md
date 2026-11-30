@@ -71,3 +71,17 @@ Investigate optional mechanisms for experience-driven improvement beyond memory 
 - [concurrency model](docs/concurrency-model.md)
 - [research decisions](docs/research-decisions.md)
 - [core experiments](docs/core-experiments.md)
+
+## Native agentic operating environment — project north star
+
+Make OS functionality and native agentic intelligence a coherent user experience, without requiring users to manage their boundary. agents.library is the native foundation; external agent interoperability is complementary. Preserve manual control, deterministic paths and transparent responsibility.
+
+- [agentic operating environment](docs/agentic-operating-environment.md)
+- [ambient intelligence](docs/ambient-intelligence.md)
+- [mixed initiative computing](docs/mixed-initiative-computing.md)
+- [intent oriented computing](docs/intent-oriented-computing.md)
+- [system context](docs/system-context.md)
+- [agent embodiment](docs/agent-embodiment.md)
+- [agentic user experience](docs/agentic-user-experience.md)
+- [system autonomy](docs/system-autonomy.md)
+- [agentic seamlessness](docs/agentic-seamlessness.md)
