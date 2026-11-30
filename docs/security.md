@@ -9,3 +9,7 @@ Keep internal execution/security context separate from model-visible data. Bind 
 ## Learning governance
 
 Treat experience-derived knowledge and shared skills as untrusted until validated for their scope; validation is not authorization. Prevent poisoning, circular evidence, cross-scope leakage and silent policy changes. Preserve provenance and support revocation. See knowledge-engineering.md and collective-learning.md.
+
+## Native management authority
+
+Agent identity, registration and discovery are not authorization. Meta-agents have no inherent privilege; mediate introspection, creation, delegation and revision with explicit scope, cumulative budgets and deterministic enforcement. Shared providers do not imply shared credentials or memory. Generated definitions and skills are untrusted. No kernel isolation claim. See agent-management.md and agent-evolution.md.
