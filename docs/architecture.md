@@ -5,3 +5,7 @@ Separate runtime, context, model adapter, tool adapter, policy and storage. Appl
 ## Expanded conceptual scope
 
 See [vision](vision.md), [harness engineering](harness-engineering.md), [context engineering](context-engineering.md), [memory](memory-engineering.md), [orchestration](orchestration.md) and [agent OS](agent-os.md). Separate reusable mechanisms from application strategies; these are research domains, not mandatory modules.
+
+## Native subsystem planes
+
+Logical management (introspection, composition, supervision, evolution), control (identity, lifecycle, registry, IPC, resources), execution (runtime, harness, orchestration, tools) and cognitive (models, context, memory, knowledge, learning) planes; governance crosses all planes. These are research responsibilities, not mandatory binaries. Compare library-centric, service-centric and hybrid arrangements. See native-agent-subsystem.md and meta-agents.md.
