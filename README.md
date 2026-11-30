@@ -32,3 +32,13 @@ Research and architecture incubation only. No implementation, public ABI, portab
 - [artifacts](docs/artifacts.md)
 - [evaluation](docs/evaluation.md)
 - [agent os](docs/agent-os.md)
+
+## Learning and knowledge evolution research
+
+Investigate optional mechanisms for experience-driven improvement beyond memory retention, without requiring model training or a particular learning system.
+
+- [learning engineering](docs/learning-engineering.md)
+- [experience engineering](docs/experience-engineering.md)
+- [knowledge engineering](docs/knowledge-engineering.md)
+- [collective learning](docs/collective-learning.md)
+- [continual learning](docs/continual-learning.md)
