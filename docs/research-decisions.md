@@ -36,3 +36,7 @@ Preserve a small independently useful operational baseline; core expansion requi
 ## Programming model hypotheses
 
 Semantic agent anatomy does not prescribe runtime fields. Existing languages, private execution and strategy-owned cognition remain sufficient candidate paths. Compare application-driven, event-driven and hosted activation; no universal loop or new language selected. Computational proportionality and developer ergonomics require measured comparison, not claims. See the five native AOP research documents.
+
+## Operational model refinement
+
+Candidate distinction: operational state versus opaque strategy-owned cognitive state; lifecycle, execution, interaction and capability semantics remain logical, not ABI. E1 synthetic resource controller and direct comparison are proposed experiment choices, not adopted production architecture. See e1-experiment-protocol.md.
