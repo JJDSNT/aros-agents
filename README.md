@@ -6,6 +6,10 @@ Native agent computing infrastructure for AROS, investigating agents as system-l
 
 `agents.library` is a proposed native system API for agent computing, not an application-specific framework. The OS supplies reusable mechanisms; applications specialize behavior. Remote inference does not make a locally coordinated agent external. Applications may embed agents directly; an optional `agentsd` could host persistent agents. Neither component is required by [aros-mcp](https://github.com/JJDSNT/aros-mcp). MCP is one possible tool integration, not a prerequisite for local tools. Inference may run locally or remotely.
 
+## Interoperability research
+
+The proposed native runtime is independent of external protocols. Optional adapters are research directions for MCP (agents and capabilities), A2A (agent-to-agent collaboration) and AG-UI (agent-to-user-interface interaction). Native IPC and native GUI toolkits remain independent of these protocols. See [protocol boundaries](docs/providers.md#optional-a2a-and-ag-ui-interoperability).
+
 ## Status
 
 Research and architecture incubation only. No implementation, public ABI, portability or security claims yet.
