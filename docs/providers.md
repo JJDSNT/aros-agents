@@ -42,3 +42,8 @@ Evaluate [A2UI](https://a2ui.org/) as an optional declarative presentation bound
 ### Shared WebSocket infrastructure
 
 [aros-websockets](https://github.com/JJDSNT/aros-websockets) is an independent incubation project targeting optional native WS/WSS client and server infrastructure. Evaluate it for remote interfaces where justified; no mandatory dependency, no change to E1, and no application protocol semantics in the transport library.
+
+
+## Shared TLS direction
+
+The central [shared TLS infrastructure research](https://github.com/JJDSNT/aros-mcp/blob/main/AI_context/research/shared-tls-infrastructure.md) evaluates existing AROS Ports, AmiSSL/OpenSSL and generalization of mcptls.library. Prefer a common maintained TLS backend and reusable native integration over private duplicate ports. TLS remains optional; no dependency on MCP, no backend or ABI commitment, and no new TLS repository. Existing project priorities remain unchanged.
