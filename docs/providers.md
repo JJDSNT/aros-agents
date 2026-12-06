@@ -18,4 +18,4 @@ The adapter's API, ownership and implementation remain future design work in aro
 
 The adapter will initially live in the aros-agents repository, in a separate optional component (for example, `adapters/mcp/`). It must be independently buildable from the agents.library core, which must build and run without the adapter or MCP. Only the adapter depends on both libraries through their interfaces.
 
-The distribution form (loadable module, shared library or another native component) remains open. A separate aros-agents-mcp repository may be considered if the adapter develops an independent lifecycle or sufficient complexity; it is not required initially.
+The distribution form (loadable module, shared library or another native component) remains open. No third repository is planned. Repository organization is separate from library architecture; any future consolidation of the two existing repositories must preserve independent builds and runtime operation.
