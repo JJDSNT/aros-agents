@@ -1,6 +1,6 @@
 # Research roadmap
 
-R0: audit candidates, pin revisions, identify reuse and measure minimal builds. R1: internal runtime prototype with mock models/tools, budgets, lifecycle model and mutants. R2: native integration and small profile measurements. R3: protected remote model adapter and optional MCP adapter; OpenPets and MIDI exercises. R4: evaluate persistence, skills, A2A and agentsd. R5: public ABI only after evidence and review.
+R0: audit candidates, pin revisions, identify reuse and measure minimal builds. R1: internal runtime prototype with mock models/tools, budgets, lifecycle model and mutants. R2: native integration and small profile measurements. R3: protected remote model adapter and optional MCP adapter; OpenPets and MIDI exercises. R4: evaluate persistence, skills, A2A, AG-UI and agentsd. R5: public ABI only after evidence and review.
 
 Open decisions: C versus C++ subset, allocation, ownership, provider contracts, context, storage, identity, policy, scheduling, protocol versions, distribution and license. No upstream code or mandatory dependency approved. Independent of aros-mcp milestones.
 
@@ -39,3 +39,7 @@ Consolidate agent semantics, minimal anatomy, programming model, developer exper
 ## Operational convergence gate
 
 Use e1-experiment-protocol.md and the five refined operational models to prepare an internal private deterministic prototype. Close E1 on its own evidence before expanding to E2/E3. Host harness results do not establish native AROS footprint or safety.
+
+## External agent and user-interface interoperability
+
+Within the provisional R4 research scope, evaluate optional A2A and AG-UI adapters after the native core contracts are established. Compare agent delegation and task lifecycle against native semantics, and UI event streaming, state resynchronization and human approval against bounded interaction contracts. Use independent peers and native or remote UI demonstrations; measure footprint and failure recovery. See [protocol boundaries](providers.md#optional-a2a-and-ag-ui-interoperability). No new mandatory gate, repository or dependency; E1 remains the first core experiment.
