@@ -19,3 +19,17 @@ The adapter's API, ownership and implementation remain future design work in aro
 The adapter will initially live in the aros-agents repository, in a separate optional component (for example, `adapters/mcp/`). It must be independently buildable from the agents.library core, which must build and run without the adapter or MCP. Only the adapter depends on both libraries through their interfaces.
 
 The distribution form (loadable module, shared library or another native component) remains open. No third repository is planned. Repository organization is separate from library architecture; any future consolidation of the two existing repositories must preserve independent builds and runtime operation.
+
+## Optional A2A and AG-UI interoperability
+
+Three complementary protocol boundaries are research targets, not mandatory runtime dependencies:
+
+| Protocol | Boundary | Research focus |
+|---|---|---|
+| [MCP](https://modelcontextprotocol.io/) | Agent and capabilities | Tool and resource consumption and selective exposure |
+| [A2A](https://a2a-protocol.org/) | Agent and agent | Discovery, delegation, task lifecycle, messages and artifacts |
+| [AG-UI](https://docs.ag-ui.com/) | Agent and user interface | Run events, streaming results, state synchronization and human interaction |
+
+A2A adapters may expose native agents to remote peers and delegate work to external agents. AG-UI adapters may connect native Workbench applications or remote interfaces to agent runs, including progress, cancellation and explicit human approval where supported. Neither protocol replaces native Exec IPC, the native agent lifecycle, or native GUI toolkits. Protocol events and remote identities must be mapped to local ownership, authority, bounded queues, cancellation and effect semantics; discovery is not trust, and a UI approval event alone is not authorization.
+
+Investigate adapters within aros-agents, separately buildable and optional, without mandatory dependencies between protocols or changes to aros-mcp. Pin protocol revisions and evaluate transport, security, resource costs and independent interoperability before implementation or ABI selection. A2A and AG-UI are research directions, not implemented capabilities.
