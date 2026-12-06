@@ -13,3 +13,9 @@ Architectural principle (2026-12-05): the proposed `agents.library` and [`mcp.li
 MCP is an interoperability protocol, not the agent runtime or a replacement for native agent IPC, coordination or execution. Native agents must remain usable without MCP, and MCP applications without the agent runtime. Discovery does not confer trust; exposure and delegation require explicit policy.
 
 The adapter's API, ownership and implementation remain future design work in aros-agents, not a commitment to a public ABI or a new implementation milestone in aros-mcp.
+
+### Adapter ownership and packaging
+
+The adapter will initially live in the aros-agents repository, in a separate optional component (for example, `adapters/mcp/`). It must be independently buildable from the agents.library core, which must build and run without the adapter or MCP. Only the adapter depends on both libraries through their interfaces.
+
+The distribution form (loadable module, shared library or another native component) remains open. A separate aros-agents-mcp repository may be considered if the adapter develops an independent lifecycle or sufficient complexity; it is not required initially.
