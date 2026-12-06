@@ -43,3 +43,7 @@ Use e1-experiment-protocol.md and the five refined operational models to prepare
 ## External agent and user-interface interoperability
 
 Within the provisional R4 research scope, evaluate optional A2A and AG-UI adapters after the native core contracts are established. Compare agent delegation and task lifecycle against native semantics, and UI event streaming, state resynchronization and human approval against bounded interaction contracts. Use independent peers and native or remote UI demonstrations; measure footprint and failure recovery. See [protocol boundaries](providers.md#optional-a2a-and-ag-ui-interoperability). No new mandatory gate, repository or dependency; E1 remains the first core experiment.
+
+## Shared communication research
+
+Within optional R4 research, evaluate A2UI and reusable transport components alongside A2A and AG-UI. Follow the [aros-mcp transport research](https://github.com/JJDSNT/aros-mcp/blob/main/docs/opencode-interoperability.md) for evidence, not as a mandatory dependency. Preserve E1 priority and independent runtime operation; OpenCode delivery belongs to the MCP interoperability workstream.
