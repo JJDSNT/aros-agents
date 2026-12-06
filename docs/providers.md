@@ -37,3 +37,8 @@ Investigate adapters within aros-agents, separately buildable and optional, with
 ## Transport reuse and declarative UI research
 
 Evaluate [A2UI](https://a2ui.org/) as an optional declarative presentation boundary complementary to AG-UI, including a possible native Zune renderer with explicit action authorization, bounded rendering and no arbitrary code execution. Investigate reusable HTTP/S, WS/WSS, streaming and native IPC components without requiring mcp.library or conflating protocol semantics with transport. See [OpenCode-first transport research](https://github.com/JJDSNT/aros-mcp/blob/main/docs/opencode-interoperability.md). OpenCode interoperability is currently an aros-mcp priority, not an agents.library prerequisite or a reason to delay E1. No new repository or ABI commitment.
+
+
+### Shared WebSocket infrastructure
+
+[aros-websockets](https://github.com/JJDSNT/aros-websockets) is an independent incubation project targeting optional native WS/WSS client and server infrastructure. Evaluate it for remote interfaces where justified; no mandatory dependency, no change to E1, and no application protocol semantics in the transport library.
