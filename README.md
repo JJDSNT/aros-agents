@@ -12,7 +12,7 @@ The proposed native runtime is independent of external protocols. Optional adapt
 
 ## Status
 
-Research and architecture incubation only. No implementation, public ABI, portability or security claims yet.
+Research, architecture incubation and preliminary private E1 host experiments. E1 remains open; no native agents.library implementation, public ABI, portability or security claims yet. The functional delivery track D1–D7 complements the existing research and experimental tracks. D4 is the strategic integration milestone with aros-inference E5; see the [functional delivery roadmap](docs/delivery-roadmap.md).
 
 ## Documentation
 
@@ -24,6 +24,7 @@ Research and architecture incubation only. No implementation, public ABI, portab
 - [Security](docs/security.md)
 - [Use cases and validation](docs/validation.md)
 - [Roadmap and open decisions](docs/roadmap.md)
+- [Functional delivery roadmap (D1–D7)](docs/delivery-roadmap.md)
 
 ## Expanded research
 
