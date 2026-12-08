@@ -1,0 +1,19 @@
+# MCP outbound execution handoff
+
+D4 is on hold pending investigation in aros-mcp. The investigation in aros-agents audited `mcp.library` 0.6 at `63b2f132cf3ebb70a7c63c28c56b7117a96343cb`. The outbound call contract is blocking. Integrating it directly into the agents owner-task pump would make a remote wait suspend that pump. Preserving progress therefore requires an executor outside the owner task with the current SDK. The executor in the D4 draft was a candidate workaround. The maintainer directed evaluation of the outbound execution boundary in aros-mcp before adopting a D4 design. No implementation or native probe was performed for D4. [Suspended D4 proposal](d4-mcp-integration-proposal.md) · [Existing MCP ABI backlog](https://github.com/JJDSNT/aros-mcp/blob/63b2f13/AI_context/issues/ISSUE-0030.md)
+
+| Source finding | Consequence for a native consumer |
+|---|---|
+| `McpCallRun` performs network setup, protocol exchanges and cleanup on the calling task. The call object supports one run at a time. | D2's owner task must remain free to handle inbound requests, independent operations and cancellation. A caller-owned runner costs a task, stack, handoff and lifecycle logic per execution arrangement. Those costs were inferred from the interface. D4 did not measure them. |
+| `McpCallTurn` exposes the next turn while idle and the current turn while active. `McpCallCancel` supports a specific current or next turn. | Preserve the existing turn correlation and pre-send cancellation semantics. A cancel decision and the actual return of the blocking call are distinct. |
+| The normal return path marks the call idle and clears its runner before `plat_done` and the return from `McpCallRun`. | `MCPQC_RUNNING == 0` cannot serve as a completion receipt or prove quiescence. Audit the idle, dispose and next-run boundaries in aros-mcp with controlled native ordering before relying on them across tasks. Source order establishes the distinction. It does not establish a native failure. |
+| `McpCallAnswer` lends data from the call block until the next run or disposal. `MCPQC_EFFECT` distinguishes absent, unknown and answered. | An async interface needs explicit answer retention and release rules. Preserve effect uncertainty after send and distinguish a protocol response from tool success. |
+| The inbound side already exposes deferred provider sessions with wakeup, call serials, loan return and quarantine. | Preserve the inbound contract. The follow-up concerns outbound execution and its interaction with simultaneous serving. |
+
+[Native outbound implementation](https://github.com/JJDSNT/aros-mcp/blob/63b2f13/src/lib/mcplib_call.c) · [Vector definitions](https://github.com/JJDSNT/aros-mcp/blob/63b2f13/src/lib/mcplib_priv.h) · [Inbound provider contract](https://github.com/JJDSNT/aros-mcp/blob/63b2f13/src/core/mcp_prov.h)
+
+## Questions for aros-mcp
+
+Use existing consumers and ISSUE-0030 to compare a bounded MCP-owned outbound executor with a task-affine, pumpable outbound interface. Consider the existing blocking API as the compatibility baseline. Measure task and stack cost, caller integration effort and cancellation latency. A reusable async contract should make admission, completion notification, result ownership and safe disposal explicit. It should allow an inbound provider on the same owner task to make progress while outbound waits are pending, without requiring each consumer to implement a bridge executor.
+
+The native investigation should cover saturation, cancel before send and after send, late completion, result retention, unaffected peer progress, and close/expunge while native references remain. Use the existing transport and fixtures. Once aros-mcp establishes the resulting contract, pin a verified revision and revisit the D4 proposal for approval. D4 and inference E5 remain pending. [Existing MCP lifecycle research](https://github.com/JJDSNT/aros-mcp/blob/63b2f13/docs/operation-lifecycle.md)

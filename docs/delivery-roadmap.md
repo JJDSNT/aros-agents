@@ -6,8 +6,8 @@ Approved planning direction: functional coherence without architectural exhausti
 |---|---|---|
 | D1 — Native Agent Core (accepted) | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
 | D2 — Asynchronous Agent Execution (accepted) | Deferred providers, bounded execution and lifecycle in the unified `agents.library` | R1–R2, E2–E7 as applicable, E10 |
-| D3 — Cognitive Provider Integration (in acceptance review) | Optional internal inference.library component in the unified agents library | R2–R3, E2–E7 and E10 as applicable |
-| D4 — Capability Provider Integration (proposal under review) | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
+| D3 — Cognitive Provider Integration (accepted) | Optional internal inference.library component in the unified agents library | R2–R3, E2–E7 and E10 as applicable |
+| D4 — Capability Provider Integration (on hold) | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
 
 R5 (public ABI review) remains evidence-driven, not a commitment to stabilize at a particular delivery.
 
@@ -25,13 +25,13 @@ Build on D1. Add substitutable deferred providers and correlated operations/even
 
 ## D3 — Cognitive Provider Integration
 
-The approved internal component is implemented in the unified `agents.library`. Hosted x86_64 evidence is ready for owner acceptance review. [Approved D3 proposal](d3-cognitive-provider-proposal.md) · [D3 native acceptance evidence](d3-acceptance.md)
+The approved internal component is implemented in the unified `agents.library`. The owner accepted the hosted x86_64 evidence within the documented qualification limits. [Approved D3 proposal](d3-cognitive-provider-proposal.md) · [D3 native acceptance evidence](d3-acceptance.md)
 
 Build on D2 and accepted aros-inference capabilities (including E4 for language generation). Use an optional adapter to inference.library, not a duplicate inference runtime. Preserve typed modality-specific semantics and replaceable cognitive providers; deterministic agents must remain usable without inference. Validate real native model/session/request ownership, incremental results, cancellation, quiescence, failure, resource limits and independent agent state. Exercise LLM generation and stateful/adaptive SNN capabilities with bounded reference clients where supported; do not require a hybrid agent or a complete Pestinha port. Provide basic bounded context assembly with provenance and correlation, keeping model selection, advanced context policy and personality outside mandatory core. D3 is the minimum cognitive integration milestone for aros-inference E5.
 
 ## D4 — Capability Provider Integration
 
-The draft audits the native MCP vectors and proposes the bidirectional integration for approval. [D4 proposal](d4-mcp-integration-proposal.md)
+D4 is on hold pending investigation of outbound execution in aros-mcp. Revisit the design once the MCP interface and lifetime contract are established. [MCP investigation handoff](d4-mcp-outbound-handoff.md) [D4 proposal](d4-mcp-integration-proposal.md)
 
 Build on D2 and the cognitive integration established in D3. Integrate mcp.library through an optional bidirectional adapter. D4 requires three functional scenarios: an agent consuming external MCP tools, an agent selectively exposing its own capabilities through an MCP server endpoint, and the same agent exercising both roles simultaneously. Reuse existing mcp.library client/server APIs, discovery, tool registration, endpoints, transport and protocol security; do not implement a second MCP stack. The adapter maps incoming requests to authorized agent operations and outgoing operations to MCP calls. Agent identity, objectives, admission and execution remain independent of MCP endpoints. Audit the actual sibling library APIs before implementation; choose packaging and endpoint ownership based on evidence, without requiring one endpoint per agent. Retain direct native capabilities and no-MCP operation. Define per-agent capability binding, authority, admission, invocation, result correlation, context incorporation, cancellation, unknown effects and provider lifetime. Validate real native outbound and inbound MCP tool calls, including a bounded inbound request that triggers an outbound call by the same agent and returns a correlated result. Verify selective exposure, authorization in both directions, refusal without effect, cancellation, late results, bounded admission, independent operation lifetimes, no deadlock and cleanup. Exercise a cognitive decision-to-capability-to-result loop. Use safe read-only capabilities first. Advanced exposure policies, MCP subscriptions, Agent Skills and general artifact services remain preserved research, not acceptance prerequisites. Basic bidirectionality is required, not full protocol coverage. Do not require full MCP parity, all transports, A2A, AG-UI, remote model APIs or new infrastructure in aros-mcp unless a concrete blocker is identified.
 

@@ -1,6 +1,6 @@
 # D3 native cognitive integration acceptance report
 
-D3 is implemented and ready for owner review on hosted x86_64 AROS. The unified `agents.library` version 3 provides optional cognition in the same module as D1 and D2. The existing vectors retain their positions. The internal component opens the independent `inference.library` v4 when requested, binds each cognitive agent to its own session, and owns request correlation, receipts and teardown. The applications define models, context policy, strategy and authority. [Approved proposal](d3-cognitive-provider-proposal.md) · [Build and verify](build-d3.md)
+The owner accepted D3 on hosted x86_64 AROS after reviewing the evidence published at `2a69946`. The qualification limits below remain in scope for future work. The unified `agents.library` version 3 provides optional cognition in the same module as D1 and D2. The existing vectors retain their positions. The internal component opens the independent `inference.library` v4 when requested, binds each cognitive agent to its own session, and owns request correlation, receipts and teardown. The applications define models, context policy, strategy and authority. [Approved proposal](d3-cognitive-provider-proposal.md) · [Build and verify](build-d3.md)
 
 ## Native acceptance evidence
 
