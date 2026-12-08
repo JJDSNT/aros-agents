@@ -13,17 +13,17 @@ import time
 CRASH = re.compile(r"Trap signal|\[UserAlert\]|task suspended|Guru Meditation|Segmentation fault", re.I)
 
 
-def boot(image, stage, output, clients, options="", libraries=("agents.library",)):
+def boot(image, stage, output, clients, options="", library=True):
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="d1-", dir=output) as temporary:
         guest = Path(temporary) / "AROS"
         subprocess.run(["cp", "-a", "--reflink=auto", image, guest], check=True)
-        for name in ("agents.library", "agentsasync.library"):
-            module = guest / "Libs" / name
-            if module.exists():
-                raise RuntimeError(f"Use an image without {name} preinstalled")
-            if name in libraries:
-                shutil.copy2(stage / "Libs" / name, module)
+        module = guest / "Libs/agents.library"
+        for bundled in (module, guest / "Libs/agentsasync.library"):
+            if bundled.exists():
+                raise RuntimeError(f"Use an image without {bundled.name} preinstalled")
+        if library:
+            shutil.copy2(stage / "Libs/agents.library", module)
         for client in clients:
             shutil.copy2(stage / "C" / client, guest / "C")
         commands = ["FailAt 21", "C:Stack 131072"]
@@ -72,7 +72,7 @@ def run(image, build, output, mode, library_first):
     stage = build / ("fault" if mode == "fault" else "stage")
     options = " --metrics" if mode == "metrics" else ""
     boot(image, stage, output, clients, options,
-         libraries=() if mode == "missing" else ("agents.library",))
+         library=mode != "missing")
     for client in clients:
         result = output / f"{client}.log"
         body = result.read_text()

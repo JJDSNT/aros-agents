@@ -3,11 +3,17 @@
 #include <dos/dostags.h>
 #include <proto/dos.h>
 #include <proto/agents.h>
-#include <proto/agentsasync.h>
 #include <string.h>
 
 struct Library *AgentsBase;
-struct Library *AgentsAsyncBase;
+
+static BOOL library_listed(void)
+{
+    Forbid();
+    BOOL listed = FindName(&SysBase->LibList, (CONST_STRPTR)"agents.library") != NULL;
+    Permit();
+    return listed;
+}
 
 #ifndef AGENTS_TEST_ALLOCATOR
 static struct AgentConfig config(BOOL *allowed, enum AgentObjective objective)
@@ -22,6 +28,79 @@ static int expect(struct AgentAsync *context, ULONG id, LONG code, enum AgentEff
     struct AgentAsyncResult result;
     return AgentAsyncInspect(context, id, &result) == AGENT_OK && result.outcome == code &&
            result.effect == effect && result.value == value && !!result.quiescent == !!quiescent;
+}
+
+static enum AgentEffect sync_effect(APTR context, const struct AgentAction *action)
+{
+    LONG *total = context;
+    *total += action->argument;
+    return AGENT_EFFECT_APPLIED;
+}
+
+static int consolidated(void)
+{
+    struct Library *legacy_open = OpenLibrary((CONST_STRPTR)"agents.library", 1);
+    CHECK(legacy_open == AgentsBase);
+    BOOL allowed = TRUE;
+    LONG total = 0;
+    struct AgentConfig setup = config(&allowed, AGENT_MAINTENANCE);
+    setup.invoke = sync_effect;
+    setup.capability_context = &total;
+    /* Validation ignores its context. Use a synchronous policy that doesn't
+     * alias the effect's counter as a BOOL.
+     */
+    struct Agent *sync;
+    setup.authorize = valid;
+    CHECK(AgentCreate(&setup, &sync) == AGENT_OK);
+
+    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0};
+    struct AgentAsync *context;
+    CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
+    struct MsgPort *provider = CreateMsgPort();
+    CHECK(provider && AgentAsyncBind(context, provider, 1) == AGENT_OK);
+    struct Agent *deferred;
+    setup = config(&allowed, AGENT_MAINTENANCE);
+    CHECK(AgentAsyncCreate(context, provider, &setup, 1, &deferred) == AGENT_OK);
+    const struct AgentObservation observation = {1, 4};
+    ULONG id;
+    CHECK(AgentAsyncSubmit(deferred, &observation, &id) == AGENT_PENDING);
+    struct AgentPacket *work = receive(provider);
+    CHECK(work && work->id == id);
+    CHECK(AgentStep(sync, &observation) == AGENT_APPLIED && total == 4);
+    CHECK(AgentStep(deferred, &observation) == AGENT_INVALID);
+    CHECK(AgentDestroy(deferred) == AGENT_BUSY);
+    CHECK(AgentAsyncClose(context) == AGENT_BUSY);
+
+    RemLibrary(AgentsBase);
+    CHECK((AgentsBase->lib_Flags & LIBF_DELEXP) && library_listed());
+    CloseLibrary(legacy_open);
+    CHECK(library_listed());
+    CHECK(AgentStep(sync, &observation) == AGENT_APPLIED && total == 8);
+    CHECK(AgentAsyncCancel(context, id) == AGENT_OK);
+    struct AgentPacket *cancel = receive(provider);
+    CHECK(cancel && cancel->id == id && cancel->kind == AGENT_CANCEL);
+    ReplyMsg(&cancel->message);
+    CHECK(AgentAsyncPump(context, 2) == AGENT_OK);
+    CHECK(expect(context, id, AGENT_CANCELLED, AGENT_EFFECT_UNKNOWN, 0, FALSE));
+    CHECK(AgentAsyncEnd(deferred, TRUE) == AGENT_BUSY);
+    apply(work);
+    CHECK(AgentAsyncPump(context, 2) == AGENT_OK);
+    CHECK(expect(context, id, AGENT_CANCELLED, AGENT_EFFECT_APPLIED, 0, TRUE));
+    CHECK(AgentAsyncRelease(context, id) == AGENT_OK);
+    CHECK(AgentAsyncEnd(deferred, TRUE) == AGENT_OK);
+    CHECK(AgentAsyncBind(context, provider, 0) == AGENT_OK);
+    DeleteMsgPort(provider);
+    CHECK(AgentAsyncClose(context) == AGENT_OK);
+    CHECK(AgentStop(sync) == AGENT_OK && AgentDestroy(sync) == AGENT_OK);
+    CloseLibrary(AgentsBase);
+    CHECK(!library_listed());
+
+    AgentsBase = OpenLibrary((CONST_STRPTR)"agents.library", 2);
+    CHECK(AgentsBase && library_listed());
+    CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
+    CHECK(AgentAsyncClose(context) == AGENT_OK);
+    puts("PASS shared open, interleaved D1/D2, deferred expunge, last-close removal and D2 reopen");
+    return 0;
 }
 
 struct Worker {
@@ -362,8 +441,8 @@ int main(int argc, char **argv)
 {
     puts("D2 mode=library");
     ULONG before = AvailMem(MEMF_ANY);
-    AgentsAsyncBase = OpenLibrary((CONST_STRPTR)"agentsasync.library", 1);
-    CHECK(AgentsAsyncBase);
+    AgentsBase = OpenLibrary((CONST_STRPTR)"agents.library", 2);
+    CHECK(AgentsBase);
     ULONG opened = AvailMem(MEMF_ANY);
     printf("METRIC module_free_before=%lu module_free_open=%lu\n",
            (unsigned long)before, (unsigned long)opened);
@@ -383,22 +462,18 @@ int main(int argc, char **argv)
         puts("FAIL scratch guest shutdown returned");
         return 20;
     }
-    BOOL module_only = argc == 2 && !strcmp(argv[1], "--module");
-    if (!module_only && (argc != 2 || strcmp(argv[1], "--metrics"))) {
-        AgentsBase = OpenLibrary((CONST_STRPTR)"agents.library", 1);
-        CHECK(AgentsBase && !oracles());
-        CloseLibrary(AgentsBase);
-    }
-    if (!module_only && (argc != 2 || strcmp(argv[1], "--oracles")))
+    const char *mode = argc == 2 ? argv[1] : "";
+    if (!strcmp(mode, "--consolidation"))
+        CHECK(!consolidated());
+    if (!*mode || !strcmp(mode, "--oracles"))
+        CHECK(!oracles());
+    if (!*mode || !strcmp(mode, "--metrics"))
         CHECK(!benchmark());
 #endif
-    RemLibrary(AgentsAsyncBase);
-    CHECK(AgentsAsyncBase->lib_Flags & LIBF_DELEXP);
-    CloseLibrary(AgentsAsyncBase);
-    Forbid();
-    BOOL listed = FindName(&SysBase->LibList, (CONST_STRPTR)"agentsasync.library") != NULL;
-    Permit();
-    CHECK(!listed);
+    RemLibrary(AgentsBase);
+    CHECK(AgentsBase->lib_Flags & LIBF_DELEXP);
+    CloseLibrary(AgentsBase);
+    CHECK(!library_listed());
     printf("METRIC module_free_after=%lu\n", (unsigned long)AvailMem(MEMF_ANY));
     puts("D2 COMPLETE");
     return 0;

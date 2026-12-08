@@ -1,5 +1,7 @@
 # D2 asynchronous execution acceptance report
 
+This records the original functional validation and measurements for the split-module build. The current package uses one `agents.library` with both interfaces. The consolidation report records the new binary and loader measurements. [Unified packaging evidence](d2-consolidation.md)
+
 D2 is implemented and ready for owner review on hosted x86_64 AROS. The optional `agentsasync.library` handles deferred execution, correlation, cancellation, quiescence and bounded subscriptions on the owner task. A D1-only client still loads `agents.library` alone. Both share the private strategy and authority rules. [Approved scope](d2-async-execution-proposal.md) · [Build and client contract](build-d2.md)
 
 ## Native coverage

@@ -14,7 +14,7 @@ gen=$output/generated
 sdk=$output/include
 mkdir -p "$gen" "$sdk/proto" "$sdk/clib" "$sdk/inline" "$sdk/defines" "$sdk/libraries" \
     "$output/stage/Libs" "$output/stage/C" "$output/fault/Libs" "$output/fault/C"
-cp "$root/include/libraries/agents.h" "$sdk/libraries/"
+cp "$root/include/libraries/agents.h" "$root/include/libraries/agents_async.h" "$sdk/libraries/"
 
 generate() {
     "$hosted/tools/genmodule" -c "$root/src/agents.conf" -d "$1" "$2" agents library
@@ -37,7 +37,8 @@ for stage in stage fault; do
         set -- -DAGENTS_TEST_ALLOCATOR
     fi
     compile -Wall -Wextra -Werror -fstack-usage "$@" -c "$root/src/agents.c" -o "$output/agents-$stage.o"
-    "$cc" -nostartfiles "$output/start.o" "$output/agents-$stage.o" "$output/end.o" \
+    compile -Wall -Wextra -Werror -fstack-usage "$@" -c "$root/src/async.c" -o "$output/async-$stage.o"
+    "$cc" -nostartfiles "$output/start.o" "$output/agents-$stage.o" "$output/async-$stage.o" "$output/end.o" \
         "$dev/lib/libautoinit.a" "-Wl,-Map,$output/agents-$stage.map" \
         -o "$output/$stage/Libs/agents.library"
     compile -Wall -Wextra -Werror -fstack-usage "$@" \

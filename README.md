@@ -14,7 +14,7 @@ The proposed native runtime is independent of external protocols. Optional adapt
 
 D1 implements an experimental disk-loadable `agents.library` for private deterministic agents. D1 is accepted on hosted x86_64 AROS and E1 is closed. The functional delivery track D1–D4 complements the research and experimental tracks. Broader research remains preserved without future delivery numbering. D4 is the strategic integration milestone before aros-inference E5 consolidation. [Build and verify D1](docs/build-d1.md) · [D1 acceptance evidence](docs/d1-acceptance.md) · [Functional delivery roadmap](docs/delivery-roadmap.md)
 
-D2 adds the optional `agentsasync.library` for native deferred operations and bounded subscriptions. Hosted x86_64 AROS evidence is ready for acceptance review. [Build and verify D2](docs/build-d2.md) · [D2 acceptance evidence](docs/d2-acceptance.md)
+D2 adds native deferred operations and bounded subscriptions to the same `agents.library`. Clients allocate asynchronous resources when they open a context. [Build and verify D2](docs/build-d2.md) · [Unified packaging evidence](docs/d2-consolidation.md) · [D2 functional evidence](docs/d2-acceptance.md)
 
 ## Documentation
 
