@@ -1,6 +1,6 @@
 # Functional delivery roadmap
 
-Approved planning direction; individual implementations and acceptance evidence remain pending. D1–D7 are software deliveries, not replacements for R0–R5 research or E1–E10 experiments. Preserve existing research, hypotheses, evidence and open decisions. Map experiments to deliveries by relevant risk, not by requiring every experiment to close first. Keep scope proportional to demonstrated need.
+Approved planning direction: functional coherence without architectural exhaustiveness. D1–D4 define the active, deliberately non-exhaustive software delivery roadmap, enabling integration with aros-inference and aros-mcp. Each increment must be independently useful and architecturally consistent, not exhaustive of its research domain. R0–R5 research and E1–E10 experiments remain distinct. Preserve all research, hypotheses, evidence and open decisions; map experiments by relevant risk. Completion of D4 is not project completion. Subsequent deliveries will be planned from evidence, without assigning numbers or sequencing now. See [scope traceability](scope-traceability.md).
 
 | Delivery | Scope | Relevant research/experiments |
 |---|---|---|
@@ -8,9 +8,6 @@ Approved planning direction; individual implementations and acceptance evidence 
 | D2 — Asynchronous Agent Execution | Deferred providers, bounded execution and lifecycle | R1–R2, E2–E7 as applicable, E10 |
 | D3 — Cognitive Provider Integration | Optional native inference.library adapter | R2–R3, E2–E7 and E10 as applicable |
 | D4 — Capability Provider Integration | Optional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
-| D5 — Persistent Agent Environment | Optional hosting, activation, identity and persistence | R4, E5/E9/E10 |
-| D6 — Multi-Agent Computing | Bounded collaboration, delegation and supervision | R4, E8 and relevant concurrency/authority experiments |
-| D7 — Agentic Operating Environment | Native desktop/environment integration and optional interoperability | R4, relevant experiments and new evidence gates |
 
 R5 (public ABI review) remains evidence-driven, not a commitment to stabilize at a particular delivery.
 
@@ -20,29 +17,21 @@ Continue the existing E1 experiments and preserve their evidence; do not restart
 
 ## D2 — Asynchronous Agent Execution
 
-Build on D1. Add substitutable deferred providers and correlated operations/events, explicit ownership, bounded admission, cancellation and quiescence. Validate completion/cancel/late-reply races, independent agents, interleaving, failure recovery, terminal delivery and cleanup on native AROS. Cover relevant E2–E7 hypotheses without requiring shared hosting or every future multi-client scenario. Measure resource costs; avoid locks across external callbacks or waits. No mandatory parallel kernels, persistent hosting or external protocols.
+Build on D1. Add substitutable deferred providers and correlated operations/events, explicit ownership, bounded admission, cancellation and quiescence. Include bounded subscriptions to relevant observations/events with explicit scope, unsubscribe and teardown, overflow/loss and resynchronization semantics; distinguish these from reliable terminal outcomes. Prefer a small native mechanism, not a general broker. Validate completion/cancel/late-reply races, independent agents, interleaving, failure recovery, terminal delivery and cleanup on native AROS. Cover relevant E2–E7 hypotheses without requiring shared hosting or every future multi-client scenario. Measure resource costs; avoid locks across external callbacks or waits. No mandatory parallel kernels, persistent hosting or external protocols.
 
 ## D3 — Cognitive Provider Integration
 
-Build on D2 and accepted aros-inference capabilities (including E4 for language generation). Use an optional adapter to inference.library, not a duplicate inference runtime. Preserve typed modality-specific semantics and replaceable cognitive providers; deterministic agents must remain usable without inference. Validate real native model/session/request ownership, incremental results, cancellation, quiescence, failure, resource limits and independent agent state. Exercise LLM generation and stateful/adaptive SNN capabilities with bounded reference clients where supported; do not require a hybrid agent or a complete Pestinha port. Keep model selection, context policy and personality outside mandatory core. D3 is the minimum cognitive integration milestone for aros-inference E5.
+Build on D2 and accepted aros-inference capabilities (including E4 for language generation). Use an optional adapter to inference.library, not a duplicate inference runtime. Preserve typed modality-specific semantics and replaceable cognitive providers; deterministic agents must remain usable without inference. Validate real native model/session/request ownership, incremental results, cancellation, quiescence, failure, resource limits and independent agent state. Exercise LLM generation and stateful/adaptive SNN capabilities with bounded reference clients where supported; do not require a hybrid agent or a complete Pestinha port. Provide basic bounded context assembly with provenance and correlation, keeping model selection, advanced context policy and personality outside mandatory core. D3 is the minimum cognitive integration milestone for aros-inference E5.
 
 ## D4 — Capability Provider Integration
 
-Build on D2 and the cognitive integration established in D3. Integrate mcp.library as an optional capability provider; reuse its supported discovery, tool access, transport and security mechanisms rather than implementing MCP again. Retain direct native capabilities and no-MCP operation. Define per-agent capability binding, authority, admission, invocation, result correlation, context incorporation, cancellation, unknown effects and provider lifetime. Validate a real native MCP tool call, refusal without effect, bounded failure/cancel behavior and cleanup; exercise a cognitive decision-to-capability-to-result loop. Use safe read-only capabilities first. Do not require full MCP parity, all transports, A2A, AG-UI, remote model APIs or new infrastructure in aros-mcp unless a concrete blocker is identified.
+Build on D2 and the cognitive integration established in D3. Integrate mcp.library as an optional capability provider; reuse its supported discovery, tool access, transport and security mechanisms rather than implementing MCP again. Retain direct native capabilities and no-MCP operation. Define per-agent capability binding, authority, admission, invocation, result correlation, context incorporation, cancellation, unknown effects and provider lifetime. Validate a real native MCP tool call, refusal without effect, bounded failure/cancel behavior and cleanup; exercise a cognitive decision-to-capability-to-result loop. Use safe read-only capabilities first. Bidirectional MCP exposure, MCP subscriptions, Agent Skills and general artifact services remain preserved research, not acceptance prerequisites. Do not require full MCP parity, all transports, A2A, AG-UI, remote model APIs or new infrastructure in aros-mcp unless a concrete blocker is identified.
 
 D4 is the strategic stopping point before consolidating aros-inference E5: the three independent infrastructures can be exercised together. D3 remains the technical minimum for cognitive integration; D4 is a planning choice, not a mandatory dependency of inference.library. Candidate validation scenarios are a system agent using ARDA through MCP and Pestinha using adaptive SNN cognition with optional LLM/MCP. Choose bounded vertical slices according to readiness; neither full application nor both demonstrations are mandatory. A minimal native reference agent may establish the integration contract. Do not claim model-driven tool reliability or full application compatibility from synthetic tests.
 
-## D5 — Persistent Agent Environment
+## Preserved research beyond the active roadmap
 
-Evaluate optional agentsd or alternative hosting, activation, attachment, persistent identity and state recovery. Validate ownership, revision compatibility, stale-generation rejection and bounded storage/recovery. Keep embedded operation independent; distinguish persistence from durable execution. Memory and learning policies remain optional services.
-
-## D6 — Multi-Agent Computing
-
-Evaluate bounded delegation, cooperation, composition, supervision and meta-agents using ordinary agent contracts. Validate authority attenuation, correlation, bounded recursion, failure isolation and resource accounting before model-driven composition. No mandatory external collaboration protocol or general workflow engine.
-
-## D7 — Agentic Operating Environment
-
-Evaluate native desktop integration, perception, mixed initiative, manual control and optional A2A/AG-UI/A2UI adapters where justified. Validate transparent authority, user control, bounded interaction and concrete native use cases. The environment remains the ambition, not the mandatory library feature list.
+Persistent hosting, activation, identity and recovery; memory, experience, knowledge and learning; durable execution; collaboration, delegation, supervision and meta-agents; native desktop/environment integration and optional interoperability remain in scope as research and future evolution. No delivery numbering or implementation commitment is assigned. See [scope traceability](scope-traceability.md) and the full research index in the README.
 
 ## Delivery discipline
 
