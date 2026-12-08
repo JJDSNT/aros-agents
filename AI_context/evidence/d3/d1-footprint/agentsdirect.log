@@ -1,0 +1,14 @@
+D1 mode=direct
+METRIC hz=200 timer_pair_ticks=0 steps=10000000 cycles=2000000
+METRIC sample=0 step_ticks=158 lifecycle_ticks=281
+METRIC sample=1 step_ticks=155 lifecycle_ticks=295
+METRIC sample=2 step_ticks=125 lifecycle_ticks=262
+METRIC sample=3 step_ticks=127 lifecycle_ticks=307
+METRIC sample=4 step_ticks=181 lifecycle_ticks=313
+METRIC sample=5 step_ticks=154 lifecycle_ticks=251
+METRIC sample=6 step_ticks=119 lifecycle_ticks=240
+METRIC sample=7 step_ticks=119 lifecycle_ticks=203
+METRIC sample=8 step_ticks=99 lifecycle_ticks=226
+METRIC free_zero=266184400 free_one=266184288 free_64=266177232 free_released=266184400
+PASS timed dispatch, dormant instances and repeated create/destroy
+D1 COMPLETE

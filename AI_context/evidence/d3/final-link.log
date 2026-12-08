@@ -1,0 +1,15 @@
+   text	   data	    bss	    dec	    hex	filename
+  16657	      0	     16	  16673	   4121	.d3-work/probe/stage/Libs/agents.library
+  25121	      0	     16	  25137	   6231	.d3-work/final/stage/Libs/agents.library
+                 U AgentAsyncBind
+                 U AgentAsyncCreate
+                 U AgentAsyncEnd
+                 U AgentAsyncInspect
+                 U AgentAsyncRelease
+                 U AgentAsyncSubmit
+                 U SysBase
+                 U agent_async_attach_cognition
+                 U agent_async_cognition_access
+
+There is no dynamic section in this file.
+PASS byte-identical D1 core objects

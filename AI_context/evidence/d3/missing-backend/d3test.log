@@ -1,0 +1,5 @@
+D3 hosted client
+METRIC eclock_hz=200
+PASS result interpreted into local proposal, denied without effect, then authorized effect
+PASS v4 without generation backend refused explicitly; deterministic path still worked
+D3 COMPLETE

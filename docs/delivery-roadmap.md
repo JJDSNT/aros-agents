@@ -6,7 +6,7 @@ Approved planning direction: functional coherence without architectural exhausti
 |---|---|---|
 | D1 — Native Agent Core (accepted) | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
 | D2 — Asynchronous Agent Execution (accepted) | Deferred providers, bounded execution and lifecycle in the unified `agents.library` | R1–R2, E2–E7 as applicable, E10 |
-| D3 — Cognitive Provider Integration (proposal under review) | Optional native inference.library adapter | R2–R3, E2–E7 and E10 as applicable |
+| D3 — Cognitive Provider Integration (in acceptance review) | Optional internal inference.library component in the unified agents library | R2–R3, E2–E7 and E10 as applicable |
 | D4 — Capability Provider Integration | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
 
 R5 (public ABI review) remains evidence-driven, not a commitment to stabilize at a particular delivery.
@@ -25,7 +25,7 @@ Build on D1. Add substitutable deferred providers and correlated operations/even
 
 ## D3 — Cognitive Provider Integration
 
-The implementation proposal is ready for approval. [D3 proposal](d3-cognitive-provider-proposal.md)
+The approved internal component is implemented in the unified `agents.library`. Hosted x86_64 evidence is ready for owner acceptance review. [Approved D3 proposal](d3-cognitive-provider-proposal.md) · [D3 native acceptance evidence](d3-acceptance.md)
 
 Build on D2 and accepted aros-inference capabilities (including E4 for language generation). Use an optional adapter to inference.library, not a duplicate inference runtime. Preserve typed modality-specific semantics and replaceable cognitive providers; deterministic agents must remain usable without inference. Validate real native model/session/request ownership, incremental results, cancellation, quiescence, failure, resource limits and independent agent state. Exercise LLM generation and stateful/adaptive SNN capabilities with bounded reference clients where supported; do not require a hybrid agent or a complete Pestinha port. Provide basic bounded context assembly with provenance and correlation, keeping model selection, advanced context policy and personality outside mandatory core. D3 is the minimum cognitive integration milestone for aros-inference E5.
 

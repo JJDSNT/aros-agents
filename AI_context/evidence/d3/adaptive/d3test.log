@@ -1,0 +1,16 @@
+D3 hosted client
+METRIC eclock_hz=200
+METRIC guest_before=266115856 after_open=257308896 after_two_bindings=257308336
+SNN session=0 step=0 7.9680851629393423 1.9920212907348356 1.9920212907348356
+SNN session=1 step=0 7.9680851629393423 1.9920212907348356 1.9920212907348356
+SNN session=0 step=1 554.25132733503983 0.8950728630653344 0.8950728630653344
+SNN session=1 step=1 554.25132733503983 0.8950728630653344 0.8950728630653344
+SNN session=0 step=2 517.49330476490297 66.482706468304002 66.482706468304002
+SNN session=1 step=2 517.49330476490297 62.352673699183157 62.352673699183157
+SNN session=0 step=3 783.19576645039001 31.249283218819286 31.249283218819286
+SNN session=1 step=3 783.19576645039001 29.393539872900043 29.393539872900043
+METRIC snn requests=8 ticks=33
+PASS result interpreted into local proposal, denied without effect, then authorized effect
+PASS adaptive typed rates, isolation, queued cancellation and a committed late batch
+PASS owned sessions, model, context and module references released
+D3 COMPLETE

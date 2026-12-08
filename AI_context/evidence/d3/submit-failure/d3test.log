@@ -1,0 +1,6 @@
+D3 hosted client
+METRIC eclock_hz=200
+METRIC guest_before=400352704 after_open=265786272 after_two_bindings=150217088
+PASS native submit allocation failure propagated, retained record released and retry succeeded
+PASS owned sessions, model, context and module references released
+D3 COMPLETE

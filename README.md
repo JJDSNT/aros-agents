@@ -16,6 +16,8 @@ D1 implements an experimental disk-loadable `agents.library` for private determi
 
 D2 is accepted on hosted x86_64 AROS. It adds native deferred operations and bounded subscriptions to the same `agents.library`, with asynchronous allocation on demand. [D3 proposal](docs/d3-cognitive-provider-proposal.md) [Build and verify D2](docs/build-d2.md) · [Unified packaging evidence](docs/d2-consolidation.md) · [D2 functional evidence](docs/d2-acceptance.md)
 
+D3 adds optional native cognition inside the unified library. The hosted x86_64 generative and adaptive evidence is ready for acceptance review. [Build and verify D3](docs/build-d3.md) · [D3 acceptance evidence](docs/d3-acceptance.md)
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)

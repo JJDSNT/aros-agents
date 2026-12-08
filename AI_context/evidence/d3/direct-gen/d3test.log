@@ -1,0 +1,6 @@
+D3 hosted client
+METRIC eclock_hz=200
+METRIC guest_before=391920976 after_open=265830656 after_two_bindings=150262016
+METRIC gen first_ticks=472 terminal_ticks=1686
+PASS direct v4 comparison
+D3 COMPLETE
