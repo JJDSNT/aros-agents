@@ -13,7 +13,7 @@ import time
 CRASH = re.compile(r"Trap signal|\[UserAlert\]|task suspended|Guru Meditation|Segmentation fault", re.I)
 
 
-def boot(image, stage, output, clients, options="", library=True):
+def boot(image, stage, output, clients, options="", library=True, prepare=None, timeout=90):
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="d1-", dir=output) as temporary:
         guest = Path(temporary) / "AROS"
@@ -24,6 +24,8 @@ def boot(image, stage, output, clients, options="", library=True):
                 raise RuntimeError(f"Use an image without {bundled.name} preinstalled")
         if library:
             shutil.copy2(stage / "Libs/agents.library", module)
+        if prepare:
+            prepare(guest)
         for client in clients:
             shutil.copy2(stage / "C" / client, guest / "C")
         commands = ["FailAt 21", "C:Stack 131072"]
@@ -44,7 +46,7 @@ def boot(image, stage, output, clients, options="", library=True):
             try:
                 process.stdin.write(b"Execute S:Startup-Sequence\nEndCLI\n")
                 process.stdin.close()
-                deadline = time.monotonic() + 90
+                deadline = time.monotonic() + timeout
                 while process.poll() is None:
                     if CRASH.search(bootstrap.read_text(errors="replace")):
                         raise RuntimeError(f"Guest fault. See {bootstrap}")

@@ -1,6 +1,6 @@
 # D3 Cognitive Provider Integration Proposal
 
-**Status — revised proposal for owner approval.** The previous implementation approval is suspended. Add a modular cognitive component inside the unified `agents.library`. It opens `inference.library` v4 dynamically when cognition is requested and allocates cognitive resources on demand. Validate native incremental language generation and adaptive temporal SNN on hosted x86_64 AROS. The inference library continues to provide models, sessions, neural execution and scheduling to independent clients. [Delivery roadmap](delivery-roadmap.md) · [Unified D1/D2 core](d2-consolidation.md)
+**Status — implementation approved at revision 8619506.** The revised architecture supersedes the client-side prototype. Add a modular cognitive component inside the unified `agents.library`. It opens `inference.library` v4 dynamically when cognition is requested and allocates cognitive resources on demand. Validate native incremental language generation and adaptive temporal SNN on hosted x86_64 AROS. The inference library continues to provide models, sessions, neural execution and scheduling to independent clients. [Delivery roadmap](delivery-roadmap.md) · [Unified D1/D2 core](d2-consolidation.md)
 
 ## Interfaces audited
 
@@ -107,4 +107,4 @@ D3 covers local generative and adaptive reference agents. The accepted ncnn back
 
 ## Suspended prototype
 
-The earlier client-side bridge and its incomplete build and test scaffolding remain locally preserved as research material. They provide candidate receipt, correlation and bounded byte-handling logic for review after approval. They have no D3 native acceptance evidence. Reuse only applicable code or evidence after resolving the distinct internal ownership, reentrancy and module lifetime requirements. Implementation awaits approval of this revised proposal.
+The earlier client-side bridge and its incomplete build and test scaffolding remain locally preserved as research material. They provide candidate receipt, correlation and bounded byte-handling logic for review after approval. They have no D3 native acceptance evidence. Reuse only applicable code or evidence after resolving the distinct internal ownership, reentrancy and module lifetime requirements. The owner approved the revised proposal and authorized implementation beginning with the native probe.
