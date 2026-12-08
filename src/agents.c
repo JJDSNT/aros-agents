@@ -1,14 +1,5 @@
 #include <exec/memory.h>
-#include <libraries/agents.h>
-#include <proto/exec.h>
-
-struct Agent {
-    struct AgentConfig config;
-    struct Task *owner;
-    BOOL stopped;
-    BOOL achieved;
-    BOOL busy;
-};
+#include "agent_private.h"
 
 static struct Agent *allocate_agent(ULONG flags)
 {
@@ -27,10 +18,7 @@ LONG AgentCreate(const struct AgentConfig *config, struct Agent **result)
         return AGENT_INVALID;
 
     *result = NULL;
-    if (!config ||
-        (config->objective != AGENT_ACHIEVEMENT && config->objective != AGENT_MAINTENANCE) ||
-        !config->decide || !config->capability ||
-        !config->validate || !config->authorize || !config->invoke)
+    if (!agent_config_valid(config) || !config->invoke)
         return AGENT_INVALID;
 
 #ifdef AGENTS_TEST_ALLOCATOR
@@ -49,26 +37,9 @@ LONG AgentCreate(const struct AgentConfig *config, struct Agent **result)
     return AGENT_OK;
 }
 
-static LONG check_entry(const struct Agent *agent)
-{
-    if (!agent)
-        return AGENT_INVALID;
-    if (agent->owner != FindTask(NULL))
-        return AGENT_WRONG_TASK;
-    if (agent->busy)
-        return AGENT_BUSY;
-    return AGENT_OK;
-}
-
 static LONG dispatch(const struct AgentConfig *config, const struct AgentAction *action)
 {
-    APTR context = config->capability_context;
-    if (action->capability != config->capability || !config->validate(context, action))
-        return AGENT_INVALID;
-    if (!config->authorize(context, action))
-        return AGENT_DENIED;
-
-    switch (config->invoke(context, action)) {
+    switch (config->invoke(config->capability_context, action)) {
     case AGENT_EFFECT_APPLIED:
         return AGENT_APPLIED;
     case AGENT_EFFECT_ABSENT:
@@ -80,50 +51,43 @@ static LONG dispatch(const struct AgentConfig *config, const struct AgentAction 
 
 LONG AgentStep(struct Agent *agent, const struct AgentObservation *observation)
 {
-    LONG result = check_entry(agent);
+    LONG result = agent_entry(agent);
     if (result != AGENT_OK)
         return result;
     if (agent->stopped)
         return AGENT_STOPPED;
     if (agent->achieved)
         return AGENT_ACHIEVED;
-    if (!observation)
+    if (!observation || agent->config.flags == AGENT_DEFERRED)
         return AGENT_INVALID;
 
     agent->busy = TRUE;
-    const struct AgentConfig *config = &agent->config;
     struct AgentAction action = {0};
-    switch (config->decide(config->strategy_context, observation, &action)) {
-    case AGENT_SATISFIED:
-        agent->achieved = config->objective == AGENT_ACHIEVEMENT;
-        result = agent->achieved ? AGENT_ACHIEVED : AGENT_IDLE;
-        break;
-    case AGENT_NO_ACTION:
-        result = AGENT_IDLE;
-        break;
-    case AGENT_PROPOSE:
-        result = dispatch(config, &action);
-        break;
-    default:
-        result = AGENT_INVALID;
-        break;
-    }
+    result = agent_action(agent, observation, &action);
+    if (result == AGENT_OK)
+        result = dispatch(&agent->config, &action);
     agent->busy = FALSE;
     return result;
 }
 
 LONG AgentStop(struct Agent *agent)
 {
-    LONG result = check_entry(agent);
-    if (result == AGENT_OK)
-        agent->stopped = TRUE;
-    return result;
+    LONG result = agent_entry(agent);
+    if (result != AGENT_OK)
+        return result;
+    if (agent->config.flags == AGENT_DEFERRED)
+        return AGENT_INVALID;
+    agent->stopped = TRUE;
+    return AGENT_OK;
 }
 
 LONG AgentDestroy(struct Agent *agent)
 {
-    LONG result = check_entry(agent);
-    if (result == AGENT_OK)
-        FreeVec(agent);
-    return result;
+    LONG result = agent_entry(agent);
+    if (result != AGENT_OK)
+        return result;
+    if (agent->config.flags == AGENT_DEFERRED)
+        return AGENT_BUSY;
+    FreeVec(agent);
+    return AGENT_OK;
 }

@@ -10,7 +10,7 @@ def main():
     parser.add_argument("image", type=Path)
     parser.add_argument("stage", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("mode", choices=["probe", "production", "fault"])
+    parser.add_argument("mode", choices=["probe", "production", "fault", "stall", "metrics", "oracles"])
     args = parser.parse_args()
     spec = importlib.util.spec_from_file_location("hosted_d1", Path(__file__).with_name("verify-d1.py"))
     runner = importlib.util.module_from_spec(spec)
@@ -20,9 +20,17 @@ def main():
         "probe": ["d2probe"],
         "production": ["d2direct", "d2test"],
         "fault": ["d2fault"],
+        "stall": ["d2test"],
+        "metrics": ["d2test", "d2direct"],
+        "oracles": ["d2test"],
     }[args.mode]
+    libraries = () if args.mode == "probe" else ("agentsasync.library",)
+    if args.mode in {"production", "oracles"}:
+        libraries += ("agents.library",)
+    options = f" --{args.mode}" if args.mode in {"stall", "metrics", "oracles"} else ""
     runner.boot(args.image.resolve(), args.stage.resolve(), args.output.resolve(), clients,
-                library=args.mode != "probe")
+                options=options,
+                libraries=libraries)
     for client in clients:
         path = args.output / f"{client}.log"
         result = path.read_text()

@@ -37,8 +37,9 @@ build -fsanitize=address,undefined -fno-sanitize-recover=all -fno-pie -no-pie \
 echo 'PASS host ASan/UBSan allocation, binding and objective assertions'
 
 ulimit -c 0
+cp "$root/src/agents.c" "$scratch/mutant.c"
 check_mutant() {
-    sed "$1" "$root/src/agents.c" > "$scratch/mutant.c"
+    sed "$1" "$root/src/agent_private.h" > "$scratch/agent_private.h"
     build "$scratch/mutant.c" -o "$scratch/mutant"
     if "$scratch/mutant" > "$scratch/assertion" 2>&1; then
         echo "FAIL mutant survived: $2" >&2
@@ -51,7 +52,7 @@ check_mutant() {
     fi
     echo "PASS mutant rejected: $2"
 }
-check_mutant 's/action->capability != config->capability || //' \
+check_mutant 's/action->capability != config->capability ||/FALSE ||/' \
     'skip capability identity check' 'AGENT_INVALID && !calls'
 check_mutant 's/agent->achieved = config->objective == AGENT_ACHIEVEMENT;/agent->achieved = TRUE;/' \
     'treat maintenance as terminal' 'AGENT_IDLE && !calls'
