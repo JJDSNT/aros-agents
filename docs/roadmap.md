@@ -47,3 +47,7 @@ Within the provisional R4 research scope, evaluate optional A2A and AG-UI adapte
 ## Shared communication research
 
 Within optional R4 research, evaluate A2UI and reusable transport components alongside A2A and AG-UI. Follow the [aros-mcp transport research](https://github.com/JJDSNT/aros-mcp/blob/main/docs/opencode-interoperability.md) for evidence, not as a mandatory dependency. Preserve E1 priority and independent runtime operation; OpenCode delivery belongs to the MCP interoperability workstream.
+
+## Functional delivery track
+
+The [D1–D7 functional delivery roadmap](delivery-roadmap.md) complements, rather than replaces, R0–R5 and E1–E10. Continue E1 from its existing evidence. Prioritize D1 (native core), D2 (asynchronous execution), D3 (cognitive provider integration with inference.library) and D4 (capability provider integration with mcp.library). D3 is the minimum cognitive integration milestone; D4 is the strategic stopping point before consolidating aros-inference E5. ARDA and Pestinha are candidate integration exercises, not mandatory full application deliveries. D5–D7 remain independent subsequent evolution. No stable ABI or mandatory cross-project dependency is introduced.
