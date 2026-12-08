@@ -5,8 +5,8 @@ Approved planning direction: functional coherence without architectural exhausti
 | Delivery | Scope | Relevant research/experiments |
 |---|---|---|
 | D1 — Native Agent Core (accepted) | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
-| D2 — Asynchronous Agent Execution | Deferred providers, bounded execution and lifecycle in the unified `agents.library` | R1–R2, E2–E7 as applicable, E10 |
-| D3 — Cognitive Provider Integration | Optional native inference.library adapter | R2–R3, E2–E7 and E10 as applicable |
+| D2 — Asynchronous Agent Execution (accepted) | Deferred providers, bounded execution and lifecycle in the unified `agents.library` | R1–R2, E2–E7 as applicable, E10 |
+| D3 — Cognitive Provider Integration (proposal under review) | Optional native inference.library adapter | R2–R3, E2–E7 and E10 as applicable |
 | D4 — Capability Provider Integration | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
 
 R5 (public ABI review) remains evidence-driven, not a commitment to stabilize at a particular delivery.
@@ -19,11 +19,13 @@ The D1 scope and acceptance criteria included closing outstanding oracle, reuse,
 
 ## D2 — Asynchronous Agent Execution
 
-The D2 functional implementation was validated on hosted x86_64 AROS. The owner subsequently selected unified binary packaging. D1 and D2 now share `agents.library`, with asynchronous resources allocated when a client opens a context. [D2 functional evidence](d2-acceptance.md) · [Unified packaging evidence](d2-consolidation.md)
+The owner accepted the D2 functional implementation and unified packaging on hosted x86_64 AROS. Asynchronous resources are allocated when a client opens a context. The measured split-module prototype remains a packaging alternative. Qualification limits and the experimental ABI remain explicit. [D2 functional evidence](d2-acceptance.md) · [Unified packaging evidence](d2-consolidation.md)
 
 Build on D1. Add substitutable deferred providers and correlated operations/events, explicit ownership, bounded admission, cancellation and quiescence. Include bounded subscriptions to relevant observations/events with explicit scope, unsubscribe and teardown, overflow/loss and resynchronization semantics; distinguish these from reliable terminal outcomes. Prefer a small native mechanism, not a general broker. Validate completion/cancel/late-reply races, independent agents, interleaving, failure recovery, terminal delivery and cleanup on native AROS. Cover relevant E2–E7 hypotheses without requiring shared hosting or every future multi-client scenario. Measure resource costs; avoid locks across external callbacks or waits. No mandatory parallel kernels, persistent hosting or external protocols.
 
 ## D3 — Cognitive Provider Integration
+
+The implementation proposal is ready for approval. [D3 proposal](d3-cognitive-provider-proposal.md)
 
 Build on D2 and accepted aros-inference capabilities (including E4 for language generation). Use an optional adapter to inference.library, not a duplicate inference runtime. Preserve typed modality-specific semantics and replaceable cognitive providers; deterministic agents must remain usable without inference. Validate real native model/session/request ownership, incremental results, cancellation, quiescence, failure, resource limits and independent agent state. Exercise LLM generation and stateful/adaptive SNN capabilities with bounded reference clients where supported; do not require a hybrid agent or a complete Pestinha port. Provide basic bounded context assembly with provenance and correlation, keeping model selection, advanced context policy and personality outside mandatory core. D3 is the minimum cognitive integration milestone for aros-inference E5.
 
