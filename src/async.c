@@ -24,6 +24,9 @@ struct AsyncAgent {
     ULONG limit;
     ULONG charged;
     ULONG subscriptions;
+#ifdef AGENTS_MCP
+    BOOL mcp_pinned;
+#endif
 };
 
 struct Slot {
@@ -231,6 +234,10 @@ LONG AgentAsyncEnd(struct Agent *agent, BOOL destroy)
     }
     if (member->charged || member->subscriptions)
         return AGENT_BUSY;
+#ifdef AGENTS_MCP
+    if (member->mcp_pinned)
+        return AGENT_BUSY;
+#endif
     member->endpoint->agents--;
     member->context->agents--;
     member->context->bytes -= sizeof(*member);
@@ -603,3 +610,18 @@ LONG AgentAsyncUnsubscribe(struct AgentSubscription *sub)
     FreeVec(sub);
     return AGENT_OK;
 }
+
+
+#ifdef AGENTS_MCP
+LONG agent_async_mcp_pin(struct Agent *agent, struct AgentAsync *context, struct MsgPort *port, BOOL pin)
+{
+    struct AsyncAgent *member;
+    LONG status = member_entry(agent, &member);
+    if (status != AGENT_OK) return status;
+    if (member->context != context || member->endpoint->port != port)
+        return AGENT_INVALID;
+    if (member->mcp_pinned == pin) return AGENT_BUSY;
+    member->mcp_pinned = pin;
+    return AGENT_OK;
+}
+#endif

@@ -10,4 +10,4 @@ The owner approved the revised internal D3 direction at `8619506`. The native lo
 
 D4 is the current priority, followed by aros-inference E5. A native hosted probe with the real agents.library v3 and unchanged experimental mcp.library passed 58 checks. The optional adapter and remaining D4 qualification are in progress. The prior blocking-runner draft is retained as historical context. [Checkpoint and reproduction](../tests/d4/README.md)
 
-The optional D4 MCP provider has native hosted evidence in the D2 owner loop, including a D3 adaptive result and outbound post-send cancellation. Packaging and mixed inbound/outbound adapter qualification remain open. [Provider and reproduction](../adapters/mcp/README.md)
+The optional bidirectional MCP component is packaged in agents.library v4. Hosted x86_64 evidence covers successful composition, composed cancellation, and the D3 result-to-authorized-MCP path. D4 is ready for maintainer review within this scope. E5 follows acceptance. [Qualification](../docs/d4-qualification.md)

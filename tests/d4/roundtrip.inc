@@ -1,6 +1,6 @@
 #define MCP_VIA_LIB
 #include "mcplib_priv.h"
-#include "agent_mcp.h"
+#include <libraries/agents_mcp.h>
 
 static enum AgentDecision mcp_proposal(APTR data, const struct AgentObservation *obs,
                                        struct AgentAction *action)
@@ -43,6 +43,96 @@ static enum AgentEffect mcp_result(APTR data, const struct McpAsyncResult *resul
         return AGENT_EFFECT_APPLIED;
     }
     return AGENT_EFFECT_UNKNOWN;
+}
+
+static BOOL mcp_ingress(APTR data, const void *message, struct AgentObservation *obs)
+{
+    const mcp_pcall *loan = message;
+    (void)data;
+    if (!strcmp(loan->tool->name, "composed_read")) *obs = (struct AgentObservation){1, 1};
+    else if (!strcmp(loan->tool->name, "composed_sleep")) *obs = (struct AgentObservation){1, 2};
+    else return FALSE;
+    return TRUE;
+}
+
+static int d4_composed_cancel(struct AgentAsync *ctx, struct AgentMcp *adapter, struct Agent *agent)
+{
+    struct Library *McpLibBase = OpenLibrary((CONST_STRPTR)"mcp.library", 0);
+    BYTE bit = AllocSignal(-1);
+    CHECK(McpLibBase && bit >= 0);
+    ULONG mask = 1UL << bit;
+    static mcp_node nodes[2][8];
+    static mcp_tool tools[] = {
+        {"composed_sleep", NULL, "Read-only wait", "{\"type\":\"object\"}", nodes[0], 8, 1, 1, NULL, NULL, {0}},
+        {"composed_read", NULL, "Read volumes", "{\"type\":\"object\"}", nodes[1], 8, 1, 1, NULL, NULL, {0}}
+    };
+    struct TagItem ep_tags[] = {
+        {MCPA_Port, 8766}, {MCPA_Small, TRUE}, {MCPA_Sessions, 1},
+        {MCPA_SessionCalls, 1}, {MCPA_CallBytes, 512}, {TAG_DONE, 0}
+    };
+    struct TagItem session_tags[] = {
+        {MCPS_Name, (IPTR)"agents-d4"},
+        {MCPS_Tools, (IPTR)tools}, {MCPS_ToolCount, 2}, {TAG_DONE, 0}
+    };
+    struct TagItem caller_tags[] = {
+        {MCPA_AsyncWake, mask}, {MCPC_Port, 8766}, {MCPC_Era, MCPC_ERA_MODERN},
+        {MCPC_TimeoutMs, 8000}, {MCPC_Request, 2048}, {MCPC_Answer, 8192},
+        {MCPC_List, 8192}, {MCPC_Nodes, 256}, {MCPC_ListNodes, 256}, {TAG_DONE, 0}
+    };
+    APTR endpoint = McpEpCreate(ep_tags);
+    CHECK(endpoint && !McpEpStart(endpoint));
+    struct AgentMcpInbound config = {
+        .session = McpEpSessionOpen(endpoint, session_tags), .agent = agent, .ingress = mcp_ingress
+    };
+    CHECK(config.session && McpEpSessionGen(config.session, &config.generation));
+    CHECK(AgentMcpServe(adapter, &config) == AGENT_OK);
+    APTR caller = McpAsyncCreate(caller_tags);
+    CHECK(caller);
+    const struct McpAsyncRequest request = { "tools/call", "composed_sleep", "{}", 0 };
+    uint64_t id = 0;
+    struct AgentAsyncStats accounting;
+    ULONG all = mask | AgentMcpSignal(adapter) | AgentAsyncSignal(ctx);
+    const struct McpAsyncRequest read = { "tools/call", "composed_read", "{}", 0 };
+    CHECK(McpAsyncSubmit(caller, &read, &id) == MCPR_OK);
+    struct McpAsyncResult read_result;
+    for (;;) {
+        CHECK(AgentMcpPump(adapter) == AGENT_OK);
+        if (McpAsyncTake(caller, &read_result)) break;
+        Wait(all);
+    }
+    CHECK(read_result.id == id && read_result.outcome == MCPR_OK && read_result.text &&
+          strstr(read_result.text, "\"structuredContent\":1"));
+    CHECK(McpAsyncRelease(caller, &id));
+    CHECK(McpAsyncSubmit(caller, &request, &id) == MCPR_OK);
+    do {
+        CHECK(AgentMcpPump(adapter) == AGENT_OK);
+        CHECK(AgentAsyncAccounting(ctx, &accounting) == AGENT_OK);
+        if (!accounting.charged) Wait(all);
+    } while (!accounting.charged);
+    CHECK(AgentMcpServe(adapter, NULL) == AGENT_BUSY);
+    Delay(25);
+    CHECK(McpAsyncCancel(caller, &id));
+    BOOL taken = FALSE;
+    do {
+        CHECK(AgentMcpPump(adapter) == AGENT_OK);
+        CHECK(AgentAsyncAccounting(ctx, &accounting) == AGENT_OK);
+        struct McpAsyncResult result;
+        if (!taken && McpAsyncTake(caller, &result)) {
+            CHECK(result.id == id && result.outcome == MCPR_CANCELLED && result.effect == MCPF_UNKNOWN);
+            CHECK(McpAsyncRelease(caller, &id));
+            taken = TRUE;
+        }
+        if (!taken || accounting.charged) Wait(all);
+    } while (!taken || accounting.charged);
+    CHECK(AgentMcpServe(adapter, NULL) == AGENT_OK);
+    while (McpAsyncClose(caller) != 1) Wait(mask);
+    CHECK(McpProvClose(config.session, &config.generation));
+    McpEpStop(endpoint);
+    CHECK(McpEpDispose(endpoint));
+    FreeSignal(bit);
+    CloseLibrary(McpLibBase);
+    puts("PASS inbound MCP cancel propagated to the sent child with both loans drained");
+    return 0;
 }
 
 static int d4_roundtrip(LONG interpreted)
@@ -94,6 +184,7 @@ static int d4_roundtrip(LONG interpreted)
     }
     CHECK(result.outcome == AGENT_CANCELLED && result.effect == AGENT_EFFECT_UNKNOWN);
     CHECK(AgentAsyncRelease(ctx, id) == AGENT_OK);
+    CHECK(!d4_composed_cancel(ctx, adapter, agent));
     CHECK(AgentAsyncEnd(agent, TRUE) == AGENT_OK);
     for (;;) {
         LONG rc = AgentMcpClose(adapter);

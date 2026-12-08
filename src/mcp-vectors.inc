@@ -1,0 +1,6 @@
+struct AgentMcp * AgentMcpOpen(struct AgentAsync * context, const struct TagItem * peer, AgentMcpRoute route, AgentMcpResult result, APTR user) (A0, A1, A2, A3, D0)
+struct MsgPort * AgentMcpPort(struct AgentMcp * adapter) (A0)
+ULONG AgentMcpSignal(struct AgentMcp * adapter) (A0)
+LONG AgentMcpPump(struct AgentMcp * adapter) (A0)
+LONG AgentMcpClose(struct AgentMcp * adapter) (A0)
+LONG AgentMcpServe(struct AgentMcp * adapter, const struct AgentMcpInbound * config) (A0, A1)

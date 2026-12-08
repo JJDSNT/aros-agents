@@ -26,6 +26,21 @@ if [ -n "${AGENTS_COGNITIVE_SDK:-}" ]; then
     printf '##end cfunctionlist\n' >> "$conf"
 fi
 
+if [ -n "${AGENTS_MCP_SDK:-}" ]; then
+    test -n "${AGENTS_COGNITIVE_SDK:-}" || {
+        echo "D4 uses the D3 vector prefix" >&2
+        exit 2
+    }
+    cp "$root/include/libraries/agents_mcp.h" "$sdk/libraries/"
+    mcp_conf=$gen/agents-mcp.conf
+    sed -e 's/^version 3\.0$/version 4.0/' \
+        -e '/^##end cdef$/i #include <libraries/agents_mcp.h>' \
+        -e '/^##end cfunctionlist$/,$d' "$conf" > "$mcp_conf"
+    cat "$root/src/mcp-vectors.inc" >> "$mcp_conf"
+    printf '##end cfunctionlist\n' >> "$mcp_conf"
+    conf=$mcp_conf
+fi
+
 generate() {
     "$hosted/tools/genmodule" -c "$conf" -d "$1" "$2" agents library
 }
@@ -54,9 +69,16 @@ for stage in stage fault; do
         compile -Wall -Wextra -Werror -fstack-usage "$@" -I"$AGENTS_COGNITIVE_SDK" \
             -c "$root/src/cognition.c" -o "$cognition_object"
     fi
+    mcp_object=
+    if [ -n "${AGENTS_MCP_SDK:-}" ]; then
+        set -- "$@" -DAGENTS_MCP
+        mcp_object=$output/mcp-$stage.o
+        compile -Wall -Wextra -Werror -Wno-pointer-sign -fstack-usage -I"$AGENTS_MCP_SDK" \
+            -c "$root/src/mcp.c" -o "$mcp_object"
+    fi
     compile -Wall -Wextra -Werror -fstack-usage "$@" -c "$root/src/async.c" -o "$output/async-$stage.o"
     "$cc" -nostartfiles "$output/start.o" "$output/agents-$stage.o" "$output/async-$stage.o" \
-        ${cognition_object:+"$cognition_object"} "$output/end.o" \
+        ${cognition_object:+"$cognition_object"} ${mcp_object:+"$mcp_object"} "$output/end.o" \
         "$dev/lib/libautoinit.a" "-Wl,-Map,$output/agents-$stage.map" \
         -o "$output/$stage/Libs/agents.library"
     compile -Wall -Wextra -Werror -fstack-usage "$@" \
