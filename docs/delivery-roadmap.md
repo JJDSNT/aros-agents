@@ -7,7 +7,9 @@ Approved planning direction: functional coherence without architectural exhausti
 | D1 — Native Agent Core (accepted) | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
 | D2 — Asynchronous Agent Execution (accepted) | Deferred providers, bounded execution and lifecycle in the unified `agents.library` | R1–R2, E2–E7 as applicable, E10 |
 | D3 — Cognitive Provider Integration (accepted) | Optional internal inference.library component in the unified agents library | R2–R3, E2–E7 and E10 as applicable |
-| D4 — Capability Provider Integration (on hold) | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
+| D4 — Capability Provider Integration (in progress) | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
+
+D4 precedes aros-inference E5. The current native interoperability checkpoint uses the existing experimental asynchronous MCP interface. [Probe scope and remaining work](../tests/d4/README.md)
 
 R5 (public ABI review) remains evidence-driven, not a commitment to stabilize at a particular delivery.
 
