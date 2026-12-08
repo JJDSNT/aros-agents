@@ -1,0 +1,6 @@
+METRIC module_free_before=266178736 module_free_open=266156800
+FAIL line 325: work && work->id == id
+FAIL line 373: !permanent_stall()
+*** 'C:d2test' returned with unfreed signal 0x10000
+*** 'C:d2test' returned with unfreed signal 0x20000
+*** 'C:d2test' returned with unfreed signal 0x40000

@@ -1,0 +1,11 @@
+GCC 13.3.0, scripts/check-d2-host.sh and scripts/check-d1-host.sh, sanitizer run outside ptrace sandbox.
+
+PASS ASan/UBSan, reentry, cancel/work independence and allocator balance
+PASS mutant rejected: quiescence on cancel acknowledgement
+PASS mutant rejected: late work overwrites cancellation
+PASS D1 host ASan/UBSan allocation, binding and objective assertions
+PASS D1 mutant rejected: skip capability identity check
+PASS D1 mutant rejected: treat maintenance as terminal
+
+An initial D1 mutation command failed to match after the check moved to a shared header.
+The surviving mutant was a test-script defect. The corrected mutation matched and failed the expected assertion.

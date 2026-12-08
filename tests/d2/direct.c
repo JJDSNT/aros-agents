@@ -11,6 +11,7 @@ struct Direct {
 
 int main(void)
 {
+    puts("D2 mode=direct");
     struct MsgPort *provider = CreateMsgPort(), *timer_port = CreateMsgPort();
     CHECK(provider && timer_port);
     struct IORequest *io = CreateIORequest(timer_port, sizeof(struct timerequest));

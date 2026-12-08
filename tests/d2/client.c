@@ -206,14 +206,15 @@ static int oracles(void)
     CHECK(AgentAsyncUnsubscribe(tiny) == AGENT_OK);
     const struct AgentObservation fail = {1, 99};
     CHECK(AgentAsyncSubmit(a, &fail, &id) == AGENT_PENDING);
+    CHECK(AgentAsyncEnd(a, FALSE) == AGENT_OK);
+    ULONG refused;
+    CHECK(AgentAsyncSubmit(a, &first, &refused) == AGENT_STOPPED && !refused);
     struct AgentPacket *failure = receive(local);
     CHECK(failure && failure->id == id);
     apply(failure);
     CHECK(AgentAsyncPump(context, 4) == AGENT_OK);
     CHECK(expect(context, id, AGENT_FAILED_NO_EFFECT, AGENT_EFFECT_ABSENT, 0, TRUE));
     CHECK(AgentAsyncRelease(context, id) == AGENT_OK);
-    CHECK(AgentAsyncEnd(a, FALSE) == AGENT_OK);
-    CHECK(AgentAsyncSubmit(a, &first, &id) == AGENT_STOPPED);
     CHECK(AgentAsyncEnd(a, TRUE) == AGENT_OK && AgentAsyncEnd(peer, TRUE) == AGENT_OK);
     CHECK(AgentAsyncBind(context, local, 0) == AGENT_OK);
     DeleteMsgPort(local);
@@ -316,7 +317,8 @@ static int permanent_stall(void)
     CHECK(AgentAsyncRelease(context, stalled) == AGENT_OK);
     for (unsigned i = 0; i < 4; i++) {
         Delay(2);
-        CHECK(AgentAsyncSubmit(a, &obs, &id) == AGENT_FULL && !id);
+        ULONG refused;
+        CHECK(AgentAsyncSubmit(a, &obs, &refused) == AGENT_FULL && !refused);
         CHECK(AgentAsyncEnd(a, TRUE) == AGENT_BUSY && AgentAsyncClose(context) == AGENT_BUSY &&
               AgentAsyncBind(context, dead_end, 0) == AGENT_BUSY);
         if (i)
@@ -358,6 +360,7 @@ static int fault(void)
 
 int main(int argc, char **argv)
 {
+    puts("D2 mode=library");
     ULONG before = AvailMem(MEMF_ANY);
     AgentsAsyncBase = OpenLibrary((CONST_STRPTR)"agentsasync.library", 1);
     CHECK(AgentsAsyncBase);
@@ -380,12 +383,13 @@ int main(int argc, char **argv)
         puts("FAIL scratch guest shutdown returned");
         return 20;
     }
-    if (argc != 2 || strcmp(argv[1], "--metrics")) {
+    BOOL module_only = argc == 2 && !strcmp(argv[1], "--module");
+    if (!module_only && (argc != 2 || strcmp(argv[1], "--metrics"))) {
         AgentsBase = OpenLibrary((CONST_STRPTR)"agents.library", 1);
         CHECK(AgentsBase && !oracles());
         CloseLibrary(AgentsBase);
     }
-    if (argc != 2 || strcmp(argv[1], "--oracles"))
+    if (!module_only && (argc != 2 || strcmp(argv[1], "--oracles")))
         CHECK(!benchmark());
 #endif
     RemLibrary(AgentsAsyncBase);

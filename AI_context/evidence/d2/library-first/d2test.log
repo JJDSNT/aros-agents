@@ -1,0 +1,11 @@
+METRIC module_free_before=266178736 module_free_open=266156800
+METRIC context=1056 endpoint=48 agent=144 sub=192 library_allocated=1152
+METRIC hz=200 pair=0 operations=400000
+METRIC sample=0 ticks=991
+METRIC sample=1 ticks=1049
+METRIC sample=2 ticks=1196
+METRIC sample=3 ticks=1121
+METRIC sample=4 ticks=1352
+METRIC available_before=266152208 available_after=266152208
+METRIC module_free_after=266174640
+D2 COMPLETE

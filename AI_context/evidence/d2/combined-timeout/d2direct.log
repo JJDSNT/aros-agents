@@ -1,0 +1,9 @@
+METRIC application=296 available_delta=528
+METRIC hz=200 pair=0 operations=400000
+METRIC sample=0 ticks=1568
+METRIC sample=1 ticks=1555
+METRIC sample=2 ticks=1266
+METRIC sample=3 ticks=1236
+METRIC sample=4 ticks=1098
+METRIC available_before=266198224 available_after=266194128
+D2 COMPLETE

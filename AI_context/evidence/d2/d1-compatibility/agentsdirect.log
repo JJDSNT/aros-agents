@@ -1,0 +1,17 @@
+D1 mode=direct
+PASS construction refusal and retry free_before=266184704 free_after=266184704
+PASS objective traces, isolation, refusal, reentry, wrong task, stop, failure and reuse
+PASS TypeOfMem mediated flags=38149
+METRIC hz=200 timer_pair_ticks=0 steps=10000000 cycles=2000000
+METRIC sample=0 step_ticks=113 lifecycle_ticks=146
+METRIC sample=1 step_ticks=69 lifecycle_ticks=133
+METRIC sample=2 step_ticks=63 lifecycle_ticks=119
+METRIC sample=3 step_ticks=56 lifecycle_ticks=109
+METRIC sample=4 step_ticks=54 lifecycle_ticks=143
+METRIC sample=5 step_ticks=58 lifecycle_ticks=143
+METRIC sample=6 step_ticks=62 lifecycle_ticks=139
+METRIC sample=7 step_ticks=73 lifecycle_ticks=136
+METRIC sample=8 step_ticks=78 lifecycle_ticks=180
+METRIC free_zero=266184192 free_one=266184080 free_64=266177024 free_released=266184192
+PASS timed dispatch, dormant instances and repeated create/destroy
+D1 COMPLETE

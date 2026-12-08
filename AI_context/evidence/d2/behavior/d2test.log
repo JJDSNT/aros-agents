@@ -1,0 +1,5 @@
+D2 mode=library
+METRIC module_free_before=266174640 module_free_open=266152704
+PASS native deferred authority, two providers, out-of-order work, cancellation races, stale metadata, overflow, resync, independent progress and teardown
+METRIC module_free_after=266159664
+D2 COMPLETE

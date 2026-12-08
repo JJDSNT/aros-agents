@@ -1,0 +1,10 @@
+PASS native deferred authority, two providers, out-of-order work, cancellation races, stale metadata, overflow, resync, independent progress and teardown
+METRIC context=1056 endpoint=48 agent=160 sub=192 library_allocated=1152
+METRIC hz=200 pair=0 operations=400000
+METRIC sample=0 ticks=1128
+METRIC sample=1 ticks=1055
+METRIC sample=2 ticks=1062
+METRIC sample=3 ticks=1094
+METRIC sample=4 ticks=1066
+METRIC available_before=266060720 available_after=266060720
+D2 COMPLETE

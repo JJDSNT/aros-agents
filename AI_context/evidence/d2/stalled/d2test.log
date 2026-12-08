@@ -1,0 +1,4 @@
+D2 mode=library
+METRIC module_free_before=266174640 module_free_open=266152704
+PASS cancel at full capacity and no reply through guest shutdown: charged=1 provider_held=1 client_retained=0
+D2 COMPLETE

@@ -5,7 +5,7 @@ Approved planning direction: functional coherence without architectural exhausti
 | Delivery | Scope | Relevant research/experiments |
 |---|---|---|
 | D1 — Native Agent Core (accepted) | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
-| D2 — Asynchronous Agent Execution | Deferred providers, bounded execution and lifecycle | R1–R2, E2–E7 as applicable, E10 |
+| D2 — Asynchronous Agent Execution (in acceptance review) | Deferred providers, bounded execution and lifecycle | R1–R2, E2–E7 as applicable, E10 |
 | D3 — Cognitive Provider Integration | Optional native inference.library adapter | R2–R3, E2–E7 and E10 as applicable |
 | D4 — Capability Provider Integration | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
 
@@ -18,6 +18,8 @@ Accepted on hosted x86_64 AROS on 2026-12-08. E1 is closed. Preserve m68k, const
 The D1 scope and acceptance criteria included closing outstanding oracle, reuse, lifecycle/fault and native cost questions according to the E1 protocol. Deliver an experimental native library and independent client exercising private identity, achievement and maintenance objectives, observations, deterministic strategies, mediated local capabilities and explicit authority. Compare with direct Exec baseline. Accept on native behavior, refusal, bounded progress, ownership, cleanup and measured incremental cost. No LLM, MCP, daemon, mandatory task per agent or stable ABI.
 
 ## D2 — Asynchronous Agent Execution
+
+Implemented and verified on hosted x86_64 AROS. Owner acceptance is pending. [D2 acceptance report](d2-acceptance.md)
 
 Build on D1. Add substitutable deferred providers and correlated operations/events, explicit ownership, bounded admission, cancellation and quiescence. Include bounded subscriptions to relevant observations/events with explicit scope, unsubscribe and teardown, overflow/loss and resynchronization semantics; distinguish these from reliable terminal outcomes. Prefer a small native mechanism, not a general broker. Validate completion/cancel/late-reply races, independent agents, interleaving, failure recovery, terminal delivery and cleanup on native AROS. Cover relevant E2–E7 hypotheses without requiring shared hosting or every future multi-client scenario. Measure resource costs; avoid locks across external callbacks or waits. No mandatory parallel kernels, persistent hosting or external protocols.
 
