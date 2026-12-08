@@ -38,7 +38,7 @@ Consolidate agent semantics, minimal anatomy, programming model, developer exper
 
 ## Operational convergence gate
 
-Use e1-experiment-protocol.md and the five refined operational models to prepare an internal private deterministic prototype. Close E1 on its own evidence before expanding to E2/E3. Host harness results do not establish native AROS footprint or safety.
+Use e1-experiment-protocol.md and the five refined operational models to prepare an internal private deterministic prototype. E1 closed on its hosted native evidence with D1 acceptance. E2/E3 now inform the D2 proposal. Host harness results do not establish native AROS footprint or safety.
 
 ## External agent and user-interface interoperability
 
@@ -50,4 +50,4 @@ Within optional R4 research, evaluate A2UI and reusable transport components alo
 
 ## Functional delivery track
 
-The [D1–D4 functional delivery roadmap](delivery-roadmap.md) complements, rather than replaces, R0–R5 and E1–E10. Continue E1 from its existing evidence. Prioritize D1 (native core), D2 (asynchronous execution), D3 (cognitive provider integration with inference.library) and D4 (capability provider integration with mcp.library). D3 is the minimum cognitive integration milestone; D4 is the strategic stopping point before consolidating aros-inference E5. ARDA and Pestinha are candidate integration exercises, not mandatory full application deliveries. The active roadmap is deliberately non-exhaustive; broader research remains preserved without future delivery numbering or sequencing. See [scope traceability](scope-traceability.md). No stable ABI or mandatory cross-project dependency is introduced.
+The [D1–D4 functional delivery roadmap](delivery-roadmap.md) complements, rather than replaces, R0–R5 and E1–E10. D1 is accepted and E1 is closed. D2 is the next proposal checkpoint. Prioritize D1 (native core), D2 (asynchronous execution), D3 (cognitive provider integration with inference.library) and D4 (capability provider integration with mcp.library). D3 is the minimum cognitive integration milestone; D4 is the strategic stopping point before consolidating aros-inference E5. ARDA and Pestinha are candidate integration exercises, not mandatory full application deliveries. The active roadmap is deliberately non-exhaustive; broader research remains preserved without future delivery numbering or sequencing. See [scope traceability](scope-traceability.md). No stable ABI or mandatory cross-project dependency is introduced.

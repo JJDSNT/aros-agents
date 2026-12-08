@@ -1,6 +1,6 @@
 # Core experiments
 
-Proposed falsifiable experiments, not executed tests or mandatory milestones. Start with deterministic mocks and internal contracts, no paid inference or public ABI.
+Falsifiable experiment plans and recorded evidence. Start with deterministic mocks and internal contracts, no paid inference or public ABI.
 
 | Experiment | Evidence / rejection condition |
 |---|---|
@@ -21,14 +21,14 @@ Use model/state exploration, fault injection, mutation tests and hosted sanitize
 
 Compare direct application/Exec baseline and candidate private deterministic agent using equivalent objective, observations and effects. Include achievement and maintenance behavior, dormant lifetime, explicit refusal, completion and cleanup. Record developer effort and incremental footprint using agent-developer-experience.md and computational-proportionality.md. Reject unnecessary mechanisms; defer asynchronous and shared cases until their own hypotheses are tested. No experiment has yet been executed by this documentation change.
 
-Detailed proposed E1 protocol: [e1-experiment-protocol.md](e1-experiment-protocol.md). Use identical strategy and synthetic traces in direct and candidate paths; report semantic evidence and measured cost separately. No execution evidence yet.
+Detailed proposed E1 protocol: [e1-experiment-protocol.md](e1-experiment-protocol.md). Use identical strategy and synthetic traces in direct and candidate paths; report semantic evidence and measured cost separately. See the execution records below.
 
 ## Preliminary E1 execution (2026-11-30)
 
-See [host smoke test and limitations](../experiments/e1/README.md). 49,152 differential steps passed in normal and ASan/UBSan Linux builds. E1 remains open: independent oracle, reusable binding, second behavior, real failure paths and native cost comparison pending. No ABI or architecture adoption.
+See [host smoke test and limitations](../experiments/e1/README.md). 49,152 differential steps passed in normal and ASan/UBSan Linux builds. At this checkpoint the independent oracle, reusable binding, second behavior, failure paths and native cost comparison were pending. No ABI or architecture adoption.
 
-E1 reuse smoke test: two distinct synthetic strategies use one synchronous dispatcher; explicit expected assertions and four targeted mutants exercised on Linux. See experiments/e1/README.md for results and limits. Native baseline, lifecycle/fault coverage and measured benefit remain open.
+E1 reuse smoke test: two distinct synthetic strategies use one synchronous dispatcher; explicit expected assertions and four targeted mutants exercised on Linux. See experiments/e1/README.md for results and limits. The native baseline, lifecycle/fault coverage and measured benefit were still pending at this checkpoint.
 
 ## D1 native E1 evidence
 
-Hosted x86_64 AROS now has matched native oracles, lifecycle and fault evidence, and initial E10 measurements for the private synchronous path. E1 closure awaits owner review. [D1 acceptance report](d1-acceptance.md)
+Hosted x86_64 AROS now has matched native oracles, lifecycle and fault evidence, and initial E10 measurements for the private synchronous path. The owner closed E1 on 2026-12-08 following D1 acceptance. [D1 acceptance report](d1-acceptance.md)

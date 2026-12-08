@@ -4,7 +4,7 @@ Approved planning direction: functional coherence without architectural exhausti
 
 | Delivery | Scope | Relevant research/experiments |
 |---|---|---|
-| D1 — Native Agent Core | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
+| D1 — Native Agent Core (accepted) | Experimental native agents.library, private embedded deterministic agents | R0–R2, E1, native baseline of E10 |
 | D2 — Asynchronous Agent Execution | Deferred providers, bounded execution and lifecycle | R1–R2, E2–E7 as applicable, E10 |
 | D3 — Cognitive Provider Integration | Optional native inference.library adapter | R2–R3, E2–E7 and E10 as applicable |
 | D4 — Capability Provider Integration | Optional bidirectional mcp.library adapter and native capabilities | R2–R3, E2–E7 and E10 as applicable |
@@ -13,7 +13,9 @@ R5 (public ABI review) remains evidence-driven, not a commitment to stabilize at
 
 ## D1 — Native Agent Core
 
-Continue the existing E1 experiments and preserve their evidence; do not restart valid work. Close outstanding oracle, reuse, lifecycle/fault and native cost questions according to the E1 protocol. Deliver an experimental native library and independent client exercising private identity, achievement and maintenance objectives, observations, deterministic strategies, mediated local capabilities and explicit authority. Compare with direct Exec baseline. Accept on native behavior, refusal, bounded progress, ownership, cleanup and measured incremental cost. No LLM, MCP, daemon, mandatory task per agent or stable ABI.
+Accepted on hosted x86_64 AROS on 2026-12-08. E1 is closed. Preserve m68k, constrained-hardware and whole-path stack qualification as future work. [D1 acceptance report](d1-acceptance.md)
+
+The D1 scope and acceptance criteria included closing outstanding oracle, reuse, lifecycle/fault and native cost questions according to the E1 protocol. Deliver an experimental native library and independent client exercising private identity, achievement and maintenance objectives, observations, deterministic strategies, mediated local capabilities and explicit authority. Compare with direct Exec baseline. Accept on native behavior, refusal, bounded progress, ownership, cleanup and measured incremental cost. No LLM, MCP, daemon, mandatory task per agent or stable ABI.
 
 ## D2 — Asynchronous Agent Execution
 

@@ -12,7 +12,7 @@ The proposed native runtime is independent of external protocols. Optional adapt
 
 ## Status
 
-D1 implements an experimental disk-loadable `agents.library` for private deterministic agents. Hosted x86_64 AROS evidence is ready for the D1 and E1 acceptance review. The functional delivery track D1–D4 complements the research and experimental tracks. Broader research remains preserved without future delivery numbering. D4 is the strategic integration milestone before aros-inference E5 consolidation. [Build and verify D1](docs/build-d1.md) · [D1 acceptance evidence](docs/d1-acceptance.md) · [Functional delivery roadmap](docs/delivery-roadmap.md)
+D1 implements an experimental disk-loadable `agents.library` for private deterministic agents. D1 is accepted on hosted x86_64 AROS and E1 is closed. The functional delivery track D1–D4 complements the research and experimental tracks. Broader research remains preserved without future delivery numbering. D4 is the strategic integration milestone before aros-inference E5 consolidation. [Build and verify D1](docs/build-d1.md) · [D1 acceptance evidence](docs/d1-acceptance.md) · [Functional delivery roadmap](docs/delivery-roadmap.md)
 
 ## Documentation
 
