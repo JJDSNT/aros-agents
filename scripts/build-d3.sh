@@ -6,13 +6,17 @@ if [ "$#" -ne 4 ]; then
 fi
 cc=$1 hosted=$2 inference=$3 out=$4
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-"$root/scripts/build-d1.sh" "$cc" "$hosted" "$out"
 sdk=$out/inference-sdk
 mkdir -p "$sdk/proto" "$sdk/clib" "$sdk/inline" "$sdk/defines" "$sdk/libraries"
 git -C "$inference" show 814229f:include/libraries/inference.h > "$sdk/libraries/inference.h"
 git -C "$inference" show 814229f:src/inference.conf > "$sdk/inference.conf"
 git -C "$inference" show 814229f:LICENSE > "$sdk/LICENSE"
 "$hosted/tools/genmodule" -c "$sdk/inference.conf" -d "$sdk" writeincludes inference library
+if [ "${D3_PROBE_ONLY:-0}" = 1 ]; then
+    "$root/scripts/build-d1.sh" "$cc" "$hosted" "$out"
+else
+    AGENTS_COGNITIVE_SDK=$sdk "$root/scripts/build-d1.sh" "$cc" "$hosted" "$out"
+fi
 gen=$out/probe-generated
 mkdir -p "$gen"
 for step in writefiles writelibdefs; do
@@ -30,3 +34,7 @@ compile -Werror -c "$root/tests/d3/native-probe.c" -o "$out/probe.o"
 "$cc" -nostartfiles "$out/probe-start.o" "$out/probe.o" "$out/probe-end.o" \
     "$hosted/AROS/Developer/lib/libautoinit.a" -o "$out/stage/Libs/d3probe.library"
 compile -Werror "$root/tests/d3/probe-client.c" -o "$out/stage/C/d3probe"
+if [ "${D3_PROBE_ONLY:-0}" != 1 ]; then
+    compile -Werror -I"$root/src" "$root/tests/d3/client.c" -o "$out/stage/C/d3test"
+    cp "$out/stage/C/d3test" "$out/fault/C/d3test"
+fi

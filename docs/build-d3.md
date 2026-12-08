@@ -1,0 +1,28 @@
+# Build and verify the internal cognitive component
+
+The D3 build produces one `agents.library` version 3. It retains the D1 and D2 vectors and appends experimental cognitive vectors. Cognition is an internal component. The D3 build reads the v4 SDK definitions from a local aros-inference checkout at `814229f` and generates SDK headers into the output directory. It opens the inference module dynamically only when cognition is requested. D1 and D2 use the same module in an image without inference. The standalone D1 build also remains available for matched baseline comparisons. [D3 proposal](d3-cognitive-provider-proposal.md) · [D1 toolchain](build-d1.md)
+
+```sh
+scripts/build-d3.sh /path/x86_64-aros-gcc /path/bin/linux-x86_64 /path/aros-inference .d3-work/build
+python3 scripts/verify-d3.py /path/AROS .d3-work/build/stage .d3-work/absent integrated-absent
+python3 scripts/verify-d3.py /path/AROS .d3-work/build/stage .d3-work/adaptive adaptive \
+    --inference /path/inference.library --model /path/synthetic.lif
+python3 scripts/verify-d3.py /path/AROS .d3-work/build/stage .d3-work/generative generation \
+    --memory 384 --inference /path/inference.library --model /path/SmolLM2-Q4_K_M.gguf
+```
+
+Use fresh output directories. The verifier copies the hosted image and installs the selected binaries and model only into that scratch guest. `direct-gen` and `direct-snn` use the same inference SDK and artifacts through its direct callbacks and receipts. For reproducible timing, run separate boots without competing guest copies. The client reports native 200 Hz ticks. Compare the sorted lines beginning with `SNN session=` in the adaptive and direct logs.
+
+`D3_PROBE_ONLY=1` builds the checkpoint 1 disposable library and its client with the original D1/D2 core. The verifier supports `probe` with the v4 library and `absent` without it. `held-gen` uses the D3 fault-stage module to hold the first v4 receipt of one binding while the peer completes. `submit-fault` uses the production D3 stage and a v4 library built with the sibling project's request allocation injection. `no-language` uses a v4 image built without the llama runtime. D3 fixtures and output logs belong to aros-agents. Build any needed v4 artifacts in scratch from the pinned sibling source and use its original runtime and artifact instructions. [Inference v4 build and evidence](https://github.com/JJDSNT/aros-inference/blob/814229f/tests/e4/README.md)
+
+## Client-facing contract
+
+Open the unified library with minimum version 3 for `AgentCog*` vectors. Create an owner-task `AgentAsync` context. The first D3 profile supports one cognitive model per D2 context and two bindings, with one admitted or retained operation per binding. Reserve two D2 operation credits and one endpoint for this profile. The application chooses a model path for generation or a LIF artifact for temporal cognition. `AgentCogOpen` handles discovery, model load and inference-context setup, retaining its own ordinary v4 module reference. It reports unavailable library, unsupported backend, busy, memory failure and rejected artifact distinctly. The application can release its model-source buffer after setup returns.
+
+Bind a policy through `AgentCogBind`. Each binding has a private mutable session under the shared loaded model. The D1/D2 objective, strategy, validation and authority fields apply to the submitted observation and resulting proposal. An optional reward authority callback provides a separate gate for adaptive requests. The synchronous `invoke` callback is unused for cognitive dispatch. The policy and callback contexts remain valid through unbind. A typed submit snapshots the observation, selected context fragments or SNN input and returns a D2 operation ID. The private scalar used for D2 handoff has no client-facing meaning.
+
+Use the existing `AgentAsyncSignal` and `AgentAsyncPump` with the owner-task event loop. The pump services bounded cognitive work and the caller's D2 reply budget. Drain again on `AGENT_MORE` before waiting. `AgentCogRead` copies one numbered partial or the typed terminal tensor into caller storage. A metadata query can use a null destination. A generation read preserves length, sequence and token ID, and the provenance fields identify each prompt byte interval. Generation data is length-delimited and may split UTF-8 characters. The initial profile limits generation to 256 prompt bytes, four fragments and 16 pieces of up to 256 bytes each. Temporal vectors support up to eight FP64 entries and use the discovered tick limit. A retained typed result occupies its binding credit until release.
+
+Use `AgentAsyncCancel` and `AgentAsyncInspect` for the D2 control and operation state. A D2 cancel outcome can precede backend quiescence. `AgentCogRead` retains native terminal status and effect flags and can expose committed results after D2 cancellation. The library owns the native receipts and returns work only after releasing them and the native request handle. Use `AgentCogRelease` after quiescence to release the typed result and its D2 outcome together. If the D2 outcome was released early, the cognitive result still requires its own release. Unbind the sessions, close the cognitive component to join the native context and release its model and v4 open, then close the D2 context and agents library. Busy close retains ownership. The ordinary agents library open must outlive every context and binding.
+
+Use typed results as inputs to application interpretation. Any proposed local action passes through an existing agent capability with deterministic authorization. [Reference client](../tests/d3/client.c) · [Experimental types](../include/libraries/agents_cognitive.h)

@@ -1,3 +1,6 @@
+#ifdef AGENTS_COGNITION
+#include "cognitive_private.h"
+#endif
 #include <exec/memory.h>
 #include <libraries/agents_async.h>
 #include "agent_private.h"
@@ -51,6 +54,9 @@ struct AgentAsync {
     struct MsgPort *reply;
     struct Endpoint *endpoints;
     struct AgentSubscription *subscriptions;
+#ifdef AGENTS_COGNITION
+    struct AgentCognitive *cognition;
+#endif
     struct AgentAsyncLimits limits;
     ULONG last_id;
     ULONG agents;
@@ -128,6 +134,10 @@ LONG AgentAsyncClose(struct AgentAsync *context)
         return status;
     if (context->agents || context->endpoint_count || context->subscription_count)
         return AGENT_BUSY;
+#ifdef AGENTS_COGNITION
+    if (context->cognition)
+        return AGENT_BUSY;
+#endif
     DeleteMsgPort(context->reply);
     FreeVec(context);
     return AGENT_OK;
@@ -435,19 +445,56 @@ LONG AgentAsyncPump(struct AgentAsync *context, ULONG budget)
         return status;
     if (!budget || budget > 2 * MAX_OPERATIONS)
         return AGENT_INVALID;
+#ifdef AGENTS_COGNITION
+    LONG cognitive = context->cognition ? agent_cognitive_pump(context->cognition) : AGENT_OK;
+#endif
     while (budget--) {
         struct Message *message = GetMsg(context->reply);
-        if (!message)
+        if (!message) {
+#ifdef AGENTS_COGNITION
+            return cognitive;
+#else
             return AGENT_OK;
+#endif
+        }
         consume(context, message);
     }
+#ifdef AGENTS_COGNITION
+    if (cognitive != AGENT_OK)
+        return cognitive;
+#endif
     return AGENT_MORE;
 }
 
 ULONG AgentAsyncSignal(struct AgentAsync *context)
 {
-    return context_entry(context) == AGENT_OK ? 1UL << context->reply->mp_SigBit : 0;
+    if (context_entry(context) != AGENT_OK)
+        return 0;
+    ULONG signal = 1UL << context->reply->mp_SigBit;
+#ifdef AGENTS_COGNITION
+    if (context->cognition)
+        signal |= agent_cognitive_signal(context->cognition);
+#endif
+    return signal;
 }
+
+#ifdef AGENTS_COGNITION
+LONG agent_async_cognition_access(struct AgentAsync *context)
+{
+    return context_entry(context);
+}
+
+LONG agent_async_attach_cognition(struct AgentAsync *context, struct AgentCognitive *cognition)
+{
+    LONG status = context_entry(context);
+    if (status != AGENT_OK)
+        return status;
+    if (cognition && context->cognition)
+        return AGENT_BUSY;
+    context->cognition = cognition;
+    return AGENT_OK;
+}
+#endif
 
 LONG AgentAsyncAccounting(struct AgentAsync *context, struct AgentAsyncStats *result)
 {

@@ -12,12 +12,15 @@ def main():
     parser.add_argument("image", type=Path)
     parser.add_argument("stage", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("mode", choices=["absent", "probe", "generation", "adaptive", "direct-gen", "direct-snn"])
+    parser.add_argument("mode", choices=["absent", "integrated-absent", "probe", "generation",
+                                         "adaptive", "direct-gen", "direct-snn", "held-gen",
+                                         "submit-fault", "no-language"])
     parser.add_argument("--inference", type=Path)
     parser.add_argument("--model", type=Path)
     parser.add_argument("--memory", type=int)
     args = parser.parse_args()
-    if args.mode != "absent" and (not args.inference or (args.mode != "probe" and not args.model)):
+    if args.mode not in {"absent", "integrated-absent"} and (
+            not args.inference or (args.mode not in {"probe", "no-language"} and not args.model)):
         parser.error("inference library and model are required")
     sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("hosted", Path(__file__).with_name("verify-d1.py"))
@@ -28,7 +31,7 @@ def main():
         module = guest / "Libs/inference.library"
         if module.exists():
             raise RuntimeError("Use a guest without a preinstalled inference.library")
-        if args.mode != "absent":
+        if args.mode not in {"absent", "integrated-absent"}:
             shutil.copy2(args.inference, module)
             if args.model:
                 shutil.copy2(args.model, guest / "d3.model")

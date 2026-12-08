@@ -1,0 +1,7 @@
+LONG AgentCogOpen(struct AgentAsync * agents, const struct AgentCognitiveModel * model, struct AgentCognitive ** result) (A0, A1, A2)
+LONG AgentCogClose(struct AgentCognitive * cognition) (A0)
+LONG AgentCogBind(struct AgentCognitive * cognition, const struct AgentCognitivePolicy * policy, struct AgentCognitiveBinding ** result) (A0, A1, A2)
+LONG AgentCogUnbind(struct AgentCognitiveBinding * binding) (A0)
+LONG AgentCogSubmit(struct AgentCognitiveBinding * binding, const struct AgentCognitiveRequest * request, ULONG * id) (A0, A1, A2)
+LONG AgentCogRead(struct AgentCognitive * cognition, ULONG id, struct AgentCognitiveResult * result) (A0, D0, A1)
+LONG AgentCogRelease(struct AgentCognitive * cognition, ULONG id) (A0, D0)
