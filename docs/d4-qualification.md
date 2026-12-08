@@ -1,4 +1,8 @@
-# D4 qualification candidate
+# D4 acceptance and qualification
+
+The maintainer accepted D4 at implementation commit `4e9bdb9` within the
+hosted x86_64 loopback profile below. D4 is closed. The recorded limitations
+remain for later review and do not gate E5.
 
 The optional D4 build appends experimental vectors to agents.library v4.
 D1–D3 vectors stay at their existing positions. Build with
@@ -76,4 +80,4 @@ The v4 artifact SHA-256 is
 
 Keep the experimental profile restrictions. SMP, physical m68k, abrupt
 task removal, stack high-water, independent SDKs and secure non-loopback
-deployment are outside the qualified D4 profile. E5 follows D4 acceptance.
+deployment are outside the qualified D4 profile. E5 in aros-inference is now the priority.

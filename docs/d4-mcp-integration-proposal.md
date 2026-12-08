@@ -1,5 +1,8 @@
 # D4 Bidirectional MCP Integration Proposal
 
+Historical proposal. The implemented bidirectional integration was accepted
+under the [D4 qualification scope](d4-qualification.md).
+
 **Status — suspended pending aros-mcp outbound investigation.** The executor described here is a historical candidate. Revisit this draft after reviewing the resulting MCP interfaces. [Investigation handoff](d4-mcp-outbound-handoff.md)
 
 Add an optional, internally modular MCP integration to the unified `agents.library`. Prove it with a private reference agent that consumes a remote MCP tool, selectively exposes its own tool, and handles an inbound request that triggers an outbound call under the same agent identity. Keep D1–D3 usable with no MCP installation or endpoint. Reuse the aros-mcp transport, protocol, discovery and security mechanisms. [Delivery roadmap](delivery-roadmap.md) · [D3 native evidence](d3-acceptance.md)
