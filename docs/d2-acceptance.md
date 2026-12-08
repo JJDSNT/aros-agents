@@ -1,6 +1,6 @@
 # D2 asynchronous execution acceptance report
 
-The owner accepted D2 on hosted x86_64 AROS and closed its acceptance review. This report records the original functional validation and measurements for the split-module build, retained as an experimental packaging alternative. The current package uses one `agents.library` with both interfaces. The consolidation report records the separately accepted binary and loader measurements. The two configurations establish no permanent binary layout or stable ABI. [Unified packaging evidence](d2-consolidation.md)
+The owner closed D2 acceptance for the unified `agents.library` v2 on hosted x86_64 AROS, reviewing both the original functional report at `efaacdc` and the consolidation at `b561590`. This report preserves the functional evidence and measurements collected with the earlier split prototype. The accepted unified configuration and loader regressions are recorded separately. The ABI remains experimental. [Accepted unified configuration](d2-consolidation.md)
 
 In the tested split build, the optional `agentsasync.library` handled deferred execution, correlation, cancellation, quiescence and bounded subscriptions on the owner task. A D1-only client loaded `agents.library` alone. Both used the private strategy and authority rules. [Approved scope](d2-async-execution-proposal.md) · [Current build and client contract](build-d2.md)
 

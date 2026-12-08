@@ -1,6 +1,6 @@
 # Unified D1 and D2 packaging
 
-The owner chose one native library for the synchronous and deferred agent interfaces. The unified `agents.library` reports version 2. Its first four vectors retain the D1 order and clients requesting a version 1 minimum can open it. Deferred vectors follow those entries under the same generated `<proto/agents.h>` and library base. The build produces a single native module. [Build and client contract](build-d2.md)
+The owner accepted the unified `agents.library` v2 at `b561590` as the D2 configuration on hosted x86_64 AROS. The unified API, internal modularity and on-demand resource allocation establish the direction for the agents core. The ABI remains experimental. Its first four vectors retain the D1 order and clients requesting a version 1 minimum can open it. Deferred vectors follow those entries under the same generated `<proto/agents.h>` and library base. [Build and client contract](build-d2.md)
 
 Synchronous and asynchronous implementation files remain separate and are linked into the same module. Neither implementation nor its private state layout changed during consolidation. Opening the library allocates no asynchronous context, reply port, slot or subscription. D2 continues to allocate those resources through the context and subscription operations. The client retains a library open across all its agents and contexts and releases their resources before the last close. The prior split-module tests still establish the functional D2 contracts. [D2 functional evidence](d2-acceptance.md)
 

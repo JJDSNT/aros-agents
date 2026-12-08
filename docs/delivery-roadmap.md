@@ -19,7 +19,7 @@ The D1 scope and acceptance criteria included closing outstanding oracle, reuse,
 
 ## D2 — Asynchronous Agent Execution
 
-The owner accepted the D2 functional implementation and unified packaging on hosted x86_64 AROS. Asynchronous resources are allocated when a client opens a context. The measured split-module prototype remains a packaging alternative. Qualification limits and the experimental ABI remain explicit. [D2 functional evidence](d2-acceptance.md) · [Unified packaging evidence](d2-consolidation.md)
+The owner accepted D2 in the unified `agents.library` v2 on hosted x86_64 AROS. The core keeps one API, internal modularity and on-demand asynchronous allocation. The split-module results are historical measurements. Qualification limits and the experimental ABI remain explicit. [D2 functional evidence](d2-acceptance.md) · [Accepted unified configuration](d2-consolidation.md)
 
 Build on D1. Add substitutable deferred providers and correlated operations/events, explicit ownership, bounded admission, cancellation and quiescence. Include bounded subscriptions to relevant observations/events with explicit scope, unsubscribe and teardown, overflow/loss and resynchronization semantics; distinguish these from reliable terminal outcomes. Prefer a small native mechanism, not a general broker. Validate completion/cancel/late-reply races, independent agents, interleaving, failure recovery, terminal delivery and cleanup on native AROS. Cover relevant E2–E7 hypotheses without requiring shared hosting or every future multi-client scenario. Measure resource costs; avoid locks across external callbacks or waits. No mandatory parallel kernels, persistent hosting or external protocols.
 
