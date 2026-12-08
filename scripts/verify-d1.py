@@ -13,26 +13,19 @@ import time
 CRASH = re.compile(r"Trap signal|\[UserAlert\]|task suspended|Guru Meditation|Segmentation fault", re.I)
 
 
-def run(image, build, output, mode, library_first):
+def boot(image, stage, output, clients, options="", library=True):
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="d1-", dir=output) as temporary:
         guest = Path(temporary) / "AROS"
         subprocess.run(["cp", "-a", "--reflink=auto", image, guest], check=True)
-        stage = build / ("fault" if mode == "fault" else "stage")
-        library = guest / "Libs/agents.library"
-        if library.exists():
+        module = guest / "Libs/agents.library"
+        if module.exists():
             raise RuntimeError("Use an image without agents.library preinstalled")
-        if mode != "missing":
-            shutil.copy2(stage / "Libs/agents.library", library)
-        shutil.copy2(stage / "C/agentstest", guest / "C")
-        clients = ["agentstest"]
-        if mode in {"production", "metrics"}:
-            shutil.copy2(stage / "C/agentsdirect", guest / "C")
-            clients.append("agentsdirect")
-            if not library_first:
-                clients.reverse()
+        if library:
+            shutil.copy2(stage / "Libs/agents.library", module)
+        for client in clients:
+            shutil.copy2(stage / "C" / client, guest / "C")
         commands = ["FailAt 21", "C:Stack 131072"]
-        options = " --metrics" if mode == "metrics" else ""
         commands.extend(f"C:{client} >SYS:{client}.log{options}" for client in clients)
         commands.append("C:Shutdown")
         startup = guest / "S/Startup-Sequence"
@@ -67,6 +60,17 @@ def run(image, build, output, mode, library_first):
                         shutil.copy2(result, output)
         if process.returncode or CRASH.search(bootstrap.read_text(errors="replace")):
             raise RuntimeError(f"Guest exit {process.returncode}. See {bootstrap}")
+
+
+def run(image, build, output, mode, library_first):
+    clients = ["agentstest"]
+    if mode in {"production", "metrics"}:
+        clients.append("agentsdirect")
+        if not library_first:
+            clients.reverse()
+    stage = build / ("fault" if mode == "fault" else "stage")
+    options = " --metrics" if mode == "metrics" else ""
+    boot(image, stage, output, clients, options, library=mode != "missing")
     for client in clients:
         result = output / f"{client}.log"
         body = result.read_text()

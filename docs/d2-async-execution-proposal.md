@@ -1,6 +1,6 @@
 # D2 Asynchronous Agent Execution Proposal
 
-**Status — draft for owner approval.** Add optional deferred execution to the accepted D1 native core. A private owner task can drive multiple agents, have multiple authorized operations outstanding and consume correlated results and bounded observations. Keep the D1 synchronous route available without constructing asynchronous resources. Validate first on hosted x86_64 AROS. [D1 acceptance](d1-acceptance.md) · [Delivery roadmap](delivery-roadmap.md) · [Scope traceability](scope-traceability.md)
+**Status — implementation approved.** Add optional deferred execution to the accepted D1 native core. A private owner task can drive multiple agents, have multiple authorized operations outstanding and consume correlated results and bounded observations. Keep the D1 synchronous route available without constructing asynchronous resources. Validate first on hosted x86_64 AROS. [D1 acceptance](d1-acceptance.md) · [Delivery roadmap](delivery-roadmap.md) · [Scope traceability](scope-traceability.md)
 
 ## Scope and architecture
 
