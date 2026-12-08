@@ -33,11 +33,41 @@ Build on D2 and accepted aros-inference capabilities (including E4 for language 
 
 ## D4 — Capability Provider Integration
 
-D4 is accepted and closed at implementation commit `4e9bdb9` for the hosted x86_64 loopback profile. The optional component uses the unchanged MCP checkpoint, and D1–D3 run with MCP absent. E5 in aros-inference is the next priority. [Qualification and limits](d4-qualification.md)
+D4 is accepted and closed at implementation commit `4e9bdb9` for the hosted x86_64 loopback profile. The optional component uses the unchanged MCP checkpoint, and D1–D3 run with MCP absent. E5 in aros-inference subsequently closed in its hosted x86_64 profile. [Qualification and limits](d4-qualification.md)
 
 Build on D2 and the cognitive integration established in D3. Integrate mcp.library through an optional bidirectional adapter. D4 requires three functional scenarios: an agent consuming external MCP tools, an agent selectively exposing its own capabilities through an MCP server endpoint, and the same agent exercising both roles simultaneously. Reuse existing mcp.library client/server APIs, discovery, tool registration, endpoints, transport and protocol security; do not implement a second MCP stack. The adapter maps incoming requests to authorized agent operations and outgoing operations to MCP calls. Agent identity, objectives, admission and execution remain independent of MCP endpoints. Audit the actual sibling library APIs before implementation; choose packaging and endpoint ownership based on evidence, without requiring one endpoint per agent. Retain direct native capabilities and no-MCP operation. Define per-agent capability binding, authority, admission, invocation, result correlation, context incorporation, cancellation, unknown effects and provider lifetime. Validate real native outbound and inbound MCP tool calls, including a bounded inbound request that triggers an outbound call by the same agent and returns a correlated result. Verify selective exposure, authorization in both directions, refusal without effect, cancellation, late results, bounded admission, independent operation lifetimes, no deadlock and cleanup. Exercise a cognitive decision-to-capability-to-result loop. Use safe read-only capabilities first. Advanced exposure policies, MCP subscriptions, Agent Skills and general artifact services remain preserved research, not acceptance prerequisites. Basic bidirectionality is required, not full protocol coverage. Do not require full MCP parity, all transports, A2A, AG-UI, remote model APIs or new infrastructure in aros-mcp unless a concrete blocker is identified.
 
 D4 is the strategic stopping point before consolidating aros-inference E5: the three independent infrastructures can be exercised together. D3 remains the technical minimum for cognitive integration; D4 is a planning choice, not a mandatory dependency of inference.library. Candidate validation scenarios are a system agent using ARDA through MCP and Pestinha using adaptive SNN cognition with optional LLM/MCP. Choose bounded vertical slices according to readiness; neither full application nor both demonstrations are mandatory. A minimal native reference agent may establish the integration contract. Do not claim model-driven tool reliability or full application compatibility from synthetic tests.
+
+## Post-D4 reference application
+
+[AROS Pestinha](https://github.com/JJDSNT/aros-pestinha) is the first
+application exercise after inference E5. Its initial design uses an
+embedded agent on the Workbench owner task. Keep the native character
+and its local state usable without optional cognition or MCP.
+
+- Compare direct behavior with D2 under the same desktop workload.
+  Measure independent UI progress, bounded admission and cleanup while
+  a deferred operation is pending or its result is held. A stalled
+  provider can expose a qualification or ownership issue.
+- Recreate a live agent from local character state. Revisit persistent
+  identity, hosting, attachment and durable recovery research only if
+  the application needs those semantics across processes or activation.
+- Check simple scalar observations first. Preserve traces of any
+  behavior that demonstrably needs correlated data, timing or provenance.
+  Compare application context and typed D3 integration before proposing
+  a common representation.
+- Test one adaptive attention behavior against a fixed policy with
+  identical stimuli. Treat behavior improvement and runtime cost as
+  separate outcomes. Preserve a deterministic fallback.
+- Keep the D4 remote principal limitation visible for future inbound
+  authority requirements. A local outbound tool exercise can use the
+  qualified contract.
+
+The [Pestinha integration plan](https://github.com/JJDSNT/aros-pestinha/blob/main/docs/agent-integration-review.md)
+owns the application probes. Review measured results and attribute any
+proposed change to the responsible contract before creating a delivery
+milestone. The accepted D1–D4 scope and preserved research roadmap stand.
 
 ## Preserved research beyond the active roadmap
 
