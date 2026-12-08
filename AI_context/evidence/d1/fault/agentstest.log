@@ -1,0 +1,6 @@
+D1 mode=fault
+METRIC module_free_before=266194208 module_free_open=266179440
+PASS construction refusal and retry free_before=266179440 free_after=266179440
+METRIC module_free_first_close=266194208 module_free_warm_open=266179440 module_free_second_close=266194208
+PASS deferred expunge, close, disk reopen and second expunge
+D1 COMPLETE

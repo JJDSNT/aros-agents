@@ -12,7 +12,7 @@ The proposed native runtime is independent of external protocols. Optional adapt
 
 ## Status
 
-Research, architecture incubation and preliminary private E1 host experiments. E1 remains open; no native agents.library implementation, public ABI, portability or security claims yet. The functional delivery track D1–D4 complements the existing research and experimental tracks. The active roadmap is deliberately non-exhaustive; broader research remains preserved without future delivery numbering. D4 is the strategic integration milestone with aros-inference E5; see the [functional delivery roadmap](docs/delivery-roadmap.md).
+D1 implements an experimental disk-loadable `agents.library` for private deterministic agents. Hosted x86_64 AROS evidence is ready for the D1 and E1 acceptance review. The functional delivery track D1–D4 complements the research and experimental tracks. Broader research remains preserved without future delivery numbering. D4 is the strategic integration milestone before aros-inference E5 consolidation. [Build and verify D1](docs/build-d1.md) · [D1 acceptance evidence](docs/d1-acceptance.md) · [Functional delivery roadmap](docs/delivery-roadmap.md)
 
 ## Documentation
 

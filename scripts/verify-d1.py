@@ -13,7 +13,7 @@ import time
 CRASH = re.compile(r"Trap signal|\[UserAlert\]|task suspended|Guru Meditation|Segmentation fault", re.I)
 
 
-def run(image, build, output, mode):
+def run(image, build, output, mode, library_first):
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="d1-", dir=output) as temporary:
         guest = Path(temporary) / "AROS"
@@ -28,7 +28,9 @@ def run(image, build, output, mode):
         clients = ["agentstest"]
         if mode in {"production", "metrics"}:
             shutil.copy2(stage / "C/agentsdirect", guest / "C")
-            clients.insert(0, "agentsdirect")
+            clients.append("agentsdirect")
+            if not library_first:
+                clients.reverse()
         commands = ["FailAt 21", "C:Stack 131072"]
         options = " --metrics" if mode == "metrics" else ""
         commands.extend(f"C:{client} >SYS:{client}.log{options}" for client in clients)
@@ -83,8 +85,10 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("mode", choices=["production", "metrics", "fault", "missing"])
+    parser.add_argument("--library-first", action="store_true", help="reverse paired test order")
     args = parser.parse_args()
-    run(args.image.resolve(), args.build.resolve(), args.output.resolve(), args.mode)
+    run(args.image.resolve(), args.build.resolve(), args.output.resolve(), args.mode,
+        args.library_first)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,17 @@
+D1 mode=library
+METRIC module_free_before=266184192 module_free_open=266169424
+METRIC hz=200 timer_pair_ticks=0 steps=10000000 cycles=2000000
+METRIC sample=0 step_ticks=46 lifecycle_ticks=88
+METRIC sample=1 step_ticks=47 lifecycle_ticks=86
+METRIC sample=2 step_ticks=44 lifecycle_ticks=89
+METRIC sample=3 step_ticks=61 lifecycle_ticks=95
+METRIC sample=4 step_ticks=48 lifecycle_ticks=90
+METRIC sample=5 step_ticks=46 lifecycle_ticks=89
+METRIC sample=6 step_ticks=50 lifecycle_ticks=101
+METRIC sample=7 step_ticks=48 lifecycle_ticks=90
+METRIC sample=8 step_ticks=45 lifecycle_ticks=87
+METRIC free_zero=266169136 free_one=266169024 free_64=266161936 free_released=266169136
+PASS timed dispatch, dormant instances and repeated create/destroy
+METRIC module_free_first_close=266184192 module_free_warm_open=266169424 module_free_second_close=266184192
+PASS deferred expunge, close, disk reopen and second expunge
+D1 COMPLETE

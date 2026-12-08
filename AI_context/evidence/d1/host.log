@@ -1,0 +1,10 @@
+Host GCC 13.3.0, scripts/check-d1-host.sh
+
+Initial sandboxed run exited 1:
+LeakSanitizer has encountered a fatal error.
+HINT: LeakSanitizer does not work under ptrace (strace, gdb, etc)
+
+Rerun outside the sandbox exited 0 with leak detection:
+PASS host ASan/UBSan allocation, binding and objective assertions
+PASS mutant rejected: skip capability identity check (invalid proposal assertion)
+PASS mutant rejected: treat maintenance as terminal (idle assertion)
