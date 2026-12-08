@@ -359,6 +359,10 @@ static int unsupported_backend(void)
     return 0;
 }
 
+#ifdef AGENTS_D4_MCP
+#include "../d4/roundtrip.inc"
+#endif
+
 static const ULONG steps[SNN_STEPS] = {4, 400, 400, 400};
 static const double intensities[SNN_STEPS] = {1, 1, 0.5, 1};
 
@@ -413,6 +417,9 @@ static int adaptive(struct AgentAsync *agents, struct AgentCognitive *cog,
     }
     printf("METRIC snn requests=%u ticks=%llu\n", 2 * SNN_STEPS, clock_ticks() - start);
     CHECK(diverged && !effect_cycle(interpreted));
+#ifdef AGENTS_D4_MCP
+    CHECK(!d4_roundtrip(interpreted));
+#endif
     req.reward = TRUE;
     CHECK(AgentCogSubmit(a, &req, &id) == AGENT_PENDING && pump(agents) == AGENT_OK);
     Delay(15);
