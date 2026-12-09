@@ -17,3 +17,8 @@ a hosted Workbench case, including parallel desktop progress with a
 held result and fresh-instance snapshot restore. Native trace and
 remaining research boundaries are recorded in the
 [post-D4 roadmap](../docs/delivery-roadmap.md#pestinha-p2-evidence).
+
+Pestinha P2 is accepted. P3 reproduced the D3 temporal width limit for a
+model the inference SDK accepts. The bounded storage alternatives
+and acceptance tests are tracked for review. D1–D4 remain accepted in
+their recorded scopes. [D3 follow-up](../docs/d3-pestinha-follow-up.md)

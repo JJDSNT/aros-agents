@@ -88,6 +88,14 @@ persistent hosting, richer observation representation or new platform
 profiles. No agents.library change was needed.
 [Native traces and Workbench captures](https://github.com/JJDSNT/aros-pestinha/blob/c5fac3e/docs/evidence/p2-hosted/README.md)
 
+### Pestinha P3 finding
+
+The full model passes native inference and reaches the documented D3
+tensor width limit. Evaluate bounded, model-sized slot storage while
+preserving small-model cost and existing retention, cancel and
+quiescence semantics. Binding-scoped learned-state copy is a separate
+contract proposal. [Evidence and alternatives](d3-pestinha-follow-up.md)
+
 ## Preserved research beyond the active roadmap
 
 Persistent hosting, activation, identity and recovery; memory, experience, knowledge and learning; durable execution; collaboration, delegation, supervision and meta-agents; native desktop/environment integration and optional interoperability remain in scope as research and future evolution. No delivery numbering or implementation commitment is assigned. See [scope traceability](scope-traceability.md) and the full research index in the README.
