@@ -11,3 +11,9 @@ The owner approved the revised internal D3 direction at `8619506`. The native lo
 D4 and inference E5 are closed within their qualified profiles. The independent AROS Pestinha project is the next reference application before inference E6. Its [post-D4 evidence plan](../docs/delivery-roadmap.md#post-d4-reference-application) links application probes to preserved agent research. A native hosted probe with the real agents.library v3 and unchanged experimental mcp.library passed 58 checks. The first probe remains historical evidence. The prior blocking-runner draft is retained as historical context. [Checkpoint and reproduction](../tests/d4/README.md)
 
 The optional bidirectional MCP component is packaged in agents.library v4. Hosted x86_64 evidence covers successful composition, composed cancellation, and the D3 result-to-authorized-MCP path. The maintainer accepted D4 at implementation commit `4e9bdb9` within the documented hosted loopback scope. All recorded qualification limits remain open for later review. [Qualification](../docs/d4-qualification.md)
+
+The Pestinha P2 candidate qualified the existing D1/D2 contracts in
+a hosted Workbench case, including parallel desktop progress with a
+held result and fresh-instance snapshot restore. Native trace and
+remaining research boundaries are recorded in the
+[post-D4 roadmap](../docs/delivery-roadmap.md#pestinha-p2-evidence).

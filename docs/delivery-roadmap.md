@@ -69,6 +69,25 @@ owns the application probes. Review measured results and attribute any
 proposed change to the responsible contract before creating a delivery
 milestone. The accepted D1–D4 scope and preserved research roadmap stand.
 
+### Pestinha P2 evidence
+
+The hosted x86_64 application candidate exercised the same character
+behavior through direct, D1 and D2 dispatch. A separate deferred member
+held one request while the Workbench still accepted input and the
+visual member progressed. The application verified full admission,
+cancelled but nonquiescent status, late effect clarification, explicit
+retention and recovered capacity. A close during pending work drained
+the owned provider packets and restored the owner signal mask.
+
+This profile demonstrates sufficient D1/D2 contracts for a private
+continuous desktop character using scalar observations and a local
+cooperative provider. The application owns event timing and durable
+character state. Reopening the local snapshot creates a fresh live
+agent. This qualifies neither arbitrary provider shutdown nor
+persistent hosting, richer observation representation or new platform
+profiles. No agents.library change was needed.
+[Native traces and Workbench captures](https://github.com/JJDSNT/aros-pestinha/blob/c5fac3e/docs/evidence/p2-hosted/README.md)
+
 ## Preserved research beyond the active roadmap
 
 Persistent hosting, activation, identity and recovery; memory, experience, knowledge and learning; durable execution; collaboration, delegation, supervision and meta-agents; native desktop/environment integration and optional interoperability remain in scope as research and future evolution. No delivery numbering or implementation commitment is assigned. See [scope traceability](scope-traceability.md) and the full research index in the README.
