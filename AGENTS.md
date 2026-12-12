@@ -25,3 +25,7 @@ For operational convergence consult the five agent state/lifecycle/execution/int
 ## Agents Express preparation
 
 Before Express work, read [AI_context/current_state.md](AI_context/current_state.md), [Agents Express](docs/express-roadmap.md), the [functional delivery roadmap](docs/delivery-roadmap.md) and the linked Sapience master roadmap. SE1–SE2 are the planned next intervention after Passarela Express, subject to owner start approval; SE3–SE7 inform design but are not active implementation scope. Critically audit D1–D4 before reuse; fix evidenced design defects needed for a sound Express foundation rather than preserving them by inertia. Avoid unjustified rewrites and premature features. Keep existing internal issues, current state, decisions, raw evidence and qualification limits current. Follow shared aros-sdk POLICY.md, WORKFLOW.md and WORKSPACES.md before manipulating shared AROS worktrees, builds or images; use only owned resources.
+
+## AROS toolchains, SDKs and shared workspaces
+
+AROS toolchains, SDKs and working rules live in `~/aros-sdk` (own git repository, https://github.com/JJDSNT/aros-sdk). Follow `~/aros-sdk/POLICY.md` and `~/aros-sdk/WORKFLOW.md`; read and update `~/aros-sdk/WORKSPACES.md` before creating, switching, building in, testing with or deleting any AROS worktree, build, image or shared host resource. Work only in directories your agent owns.
