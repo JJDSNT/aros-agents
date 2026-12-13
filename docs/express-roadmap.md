@@ -1,0 +1,21 @@
+# Agents Express
+
+Status: planned direction for review after Passarela Express; not started by this document. The [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md) preserves SE1–SE7. Agents Express ends at SE2. Existing delivery roadmap and native contracts remain authoritative.
+
+## SE1 — Agent Environment Foundation
+
+Audit accepted D1–D4 capabilities before implementation. Reuse native identity/context, asynchronous runs, subscriptions, cancellation, cognition and MCP integration where already available. Identify only missing contracts for session/task identity, lifecycle, state snapshots, event correlation and UI-independent execution. Introduce minimal hosting only if necessary. Keep application history and persistence ownership explicit; no advanced memory or scheduler requirement.
+
+Acceptance: native test client can attach to a run, observe correlated events/state, cancel and detach without accidental authorization or cancellation. Qualify resource bounds, cleanup and errors; document any remaining platform limitations.
+
+## SE2 — Agent Interaction Layer (AG-UI)
+
+Pin protocol version and supported event subset. Implement optional, independently buildable adapter in this repository, using native APIs rather than embedding HTTP/SSE in the runtime ABI. Map run start/end/error, text deltas, tool requests/results and state snapshots; qualify streaming, cancellation and bounded human interaction. Define disconnect/reconnect behavior, queue limits, stale events, approval correlation, authentication and authorization boundaries. Tool requests do not grant permission to execute. Do not claim durable replay unless implemented.
+
+Acceptance: independent external AG-UI client demonstrates a native AROS agent run with streamed output, state synchronization, cancellation and a scoped human interaction. Test failure paths and regression of existing native contracts. Evaluate OpenBot as an optional interoperability peer after checking backend and licensing requirements; it is not a mandatory dependency. Record actual target/build/test evidence and limitations.
+
+## Delivery boundary and ownership
+
+SE2 is the Express delivery gate. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside this gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
+
+Before starting, reconcile this plan with [delivery roadmap](delivery-roadmap.md), [providers](providers.md) and current implementation; choose concrete increments and qualification targets based on evidence.
