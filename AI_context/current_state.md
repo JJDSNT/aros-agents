@@ -22,3 +22,9 @@ Pestinha P2 is accepted. P3 reproduced the D3 temporal width limit for a
 model the inference SDK accepts. The bounded storage alternatives
 and acceptance tests are tracked for review. D1–D4 remain accepted in
 their recorded scopes. [D3 follow-up](../docs/d3-pestinha-follow-up.md)
+
+## Planned next intervention — Agents Express (2026-12-13)
+
+Owner direction: prepare SE1–SE2 for review after Passarela Express; implementation is not started or authorized by this note. Read [Agents Express](../docs/express-roadmap.md) and the [SE1–SE7 master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md). SE2 is the Express gate; SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain future evolution, not active implementation scope. Preserve all prior research, issues, acceptance evidence and qualification gaps.
+
+SE1 first audits D1–D4 and outstanding findings (including Pestinha P3) against the full architectural trajectory. Reuse sound contracts and implementations; do not preserve design flaws merely because work was accepted in a narrower profile. Correct or refactor demonstrated structural defects necessary for SE1–SE2, with evidence, bounded proposals, regression criteria and owner review for material scope or ABI changes. Avoid speculative rewrites and premature future features. SE2 qualifies optional AG-UI interoperability with an independent client. Record findings, decisions, tasks, revisions, test evidence and blockers in this tracker and the existing internal issue structure. Check current sibling SDKs and known Inference limitations before qualification; do not silently absorb sibling defects into Agents scope.
