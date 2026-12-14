@@ -1,7 +1,9 @@
 # SE1 A4.4 — Output storage, read positions and resource management (proposal)
 
-Status: proposal for owner review, 2026-12-14. Nothing here is
-implemented. A4.3 is accepted and closed; A4.4 was authorized on
+Status: architecture and decisions 1–6 approved by the owner on
+2026-12-14 with the refinements in section 6; the contract details in
+section 7 are presented for confirmation before implementation. Nothing
+here is implemented. A4.3 is accepted and closed; A4.4 was authorized on
 2026-12-14 with this proposal and its qualification criteria to be
 presented first.
 Scope: the P3 and L1 findings ([foundation audit](se1-foundation-audit.md#l1--d3-generation-bounds-are-demonstration-sized),
@@ -311,3 +313,173 @@ ASan/UBSan for the session parts; mutants for each new rule.
    open?
 6. Default profile: window 1,024 bytes and 64 pieces, prompt 256,
    slots 2, vector ceiling 64 (temporal reservation exact per model)?
+
+## 6. Owner decisions (2026-12-14)
+
+1. Reservation at open, configurable limits, checked arithmetic, explicit
+   budgets, rollback on failure; no allocation on submit, pump, read or
+   acknowledgement. **Approved.**
+2. HOLD by default, WINDOW as the alternative, explicit consumption and
+   reclamation. **Approved.**
+3. Retention right, bounded reader-position tables, owner revocation; no
+   automatic timeout at this stage. **Approved.**
+4. One model per cognitive context. **Retained**, with the composition
+   question answered in 7.6.
+5. Sizing query before open and actual reservation reported after open.
+   **Approved** (accuracy limits in 7.5).
+6. Default profile (window 1,024 bytes and 64 pieces, prompt 256, 2 slots,
+   width ceiling 64) as an initial configurable profile, validated
+   against measured consumption. It is not an architectural restriction.
+   **Approved.**
+
+Qualification adjustments: no downstream project is an acceptance
+dependency. The variable-dimension scenario uses an Agents-owned
+synthetic model with 30 inputs and 55 outputs (Pestinha's shape as a
+reference only), plus the 64 ceiling and the small control. Its results
+are compared with a direct native control on the same model. Agents-owned
+integration regressions (its D4 and E5 test clients) are kept;
+maintaining external consumers is not. The 128-token stream through a
+smaller window is the key L1 criterion. inference.library limits are
+external and are not embedded into Agents' structures: Agents validates
+`tokens` against its own ceiling and lets the provider refuse what it
+cannot do.
+
+## 7. Contract details
+
+Evidence: **[source]** read in aros-agents `main` and inference.library
+`814229f`; **[proposed]** contract to implement. Each proposed contract
+is to be qualified.
+
+### 7.1 HOLD with no attachment holding retention rights
+
+- **[proposed]** HOLD always has a consumer: whoever owns the operation.
+  Without a session, that is the D3 caller, which calls
+  `AgentCogConsume`. With a session, the owner has an implicit position
+  on every operation it started (`AgentSessionAck` with a `NULL`
+  attachment, like the other owner calls). Holders' positions add
+  constraints; with no holder, the floor is the owner's position alone.
+- No implicit consumption. If nobody consumes, the operation fills its
+  window and pauses. This is intended backpressure, never loss, and it
+  is visible: a `paused` indication in the D3 result and accounting, and
+  in `AgentOperationInfo`.
+- A paused operation affects only itself: its D2 operation, its slot
+  and its native request. It cannot deadlock the context. Cancellation
+  always works (7.3). An application that does not intend to read
+  progressively submits WINDOW, or sizes the window for the whole
+  output.
+- Revoking a holder never consumes on the owner's behalf. It removes
+  that holder's constraint only.
+
+### 7.2 A piece larger than the configured byte capacity
+
+- **[source]** `InfGetPartial` copies a partial only when the caller's
+  capacity is at least its size. Otherwise it returns `INF_INVALID` and
+  the partial stays pending, unread. The maximum partial size is not in
+  the public header; it is 256 bytes internally (`INF_PARTIAL_BYTES`).
+- **[proposed]** A new limit, `piece_bytes` (default 256), sets the
+  bridge's one staging buffer (part of the reservation) used to read a
+  partial. Open refuses `window_bytes < piece_bytes`. A piece that fits
+  the staging buffer therefore always fits an empty window, and "larger
+  than the whole window" cannot occur after staging.
+- A partial larger than `piece_bytes` cannot be read. D3 cancels the
+  native request; the operation ends with `AGENT_COG_CAPACITY` (new
+  code). Pieces already retained stay readable. The effect is reported
+  as today for generation, and the event is counted in accounting
+  (`oversize`). It is never truncated or split, because a piece is one
+  native unit with its own sequence.
+- **[proposed, separate]** A public maximum-partial query in
+  inference.library would let open validate `piece_bytes` instead of
+  relying on a default. This would be an independent inference.library
+  proposal, like InfDiscardRequest, and Agents does not depend on it.
+
+### 7.3 Cancellation, release and shutdown while paused
+
+- **[source]** A paused native request is resumed for cancellation even
+  while its partial is pending (`resume_slice(worker, true)` selects
+  `cancel_requested` regardless of `slice_ready`). Native reclamation
+  still requires the pending partial to be acknowledged.
+- **[proposed] Cancel.** D2, session or D3 cancellation calls
+  `InfCancel`. When a partial is pending and the window has room, it is
+  retained; otherwise it is read into staging and acknowledged without
+  retention, counted as `discarded`. Settlement then requires every
+  sequence up to `last_sequence` to be either retained or discarded
+  (instead of `piece_count == last_sequence`). Outcome: cancelled; known
+  output stays readable.
+- **Release.** Unchanged: `AgentCogRelease` returns `AGENT_BUSY` until the
+  operation is settled, and D2 release until quiescent. A paused
+  operation must be cancelled (or consumed) first. Release reclaims the
+  window and clears every reader position on the operation.
+- **Revocation.** Dropping or detaching a holder recomputes the floor and
+  may resume the producer. It never cancels.
+- **Shutdown.** Session close is refused while operations are held, as
+  today. `AgentCogClose` is refused while operations are live (R1), and
+  D2 context close while a bridge is attached. The shutdown order is:
+  cancel, pump to settlement, release, close. Abandonment keeps the
+  existing native-close quiescence path. Pausing adds no new shutdown
+  state; it is a running operation that cancellation resumes.
+
+### 7.4 Byte and piece limits, reuse and fragmentation
+
+- **[proposed]** Each slot has a byte ring of `window_bytes` and an index
+  ring of `window_pieces` entries (sequence, offset, length, token). A
+  piece is admitted only when both a free index entry and its length in
+  free bytes exist; whichever limit is reached first pauses (HOLD) or
+  discards (WINDOW). Short pieces are limited by the piece count, long
+  ones by bytes.
+- The byte ring stores a piece across the wrap in two segments. Readers
+  never see this because reads copy out. Capacity is therefore exactly
+  `window_bytes`, and there is no wrap gap.
+- Release is FIFO only: the floor moves in sequence order, freeing
+  index entries and bytes together. With in-order release and wrapped
+  storage there is no fragmentation by construction: free space is
+  always one contiguous logical range. Zero-length pieces use an index
+  entry only.
+- Storage belongs to the slot and is reused across operations after
+  `AgentCogRelease`, which resets the rings. Nothing returns to the
+  system before `AgentCogClose`.
+
+### 7.5 Accuracy of the sizing query
+
+- **[source]** Generation storage does not depend on the model. Temporal
+  storage depends on the input and output widths, which D3 learns only
+  after loading the model (`InfGetTensorInfo` after open).
+- **[proposed]** `AgentCogSize(const struct AgentCognitiveShape *shape,
+  const struct AgentCognitiveLimits *limits, ULONG *bytes)` takes the mode
+  and, for temporal models, the widths. It returns exactly the bytes that
+  `AgentCogOpen` will request for Agents' own reservation. Open uses the
+  same function, so the query and the post-open report are equal by
+  construction, and a test checks this. Allocator overhead (the
+  `AllocVec` header and rounding) is excluded and stated.
+- It does not account for inference.library's own memory (model
+  weights, native context, KV cache, worker stack). That belongs to
+  another component, which exposes no sizing query. The post-open
+  report separates Agents' reservation from what the native open
+  consumed (measured around open, informational).
+- For a temporal model whose widths the application does not know, the
+  query can't be exact. Agents does not parse model formats. After a
+  failed or exploratory open, accounting reports the widths found, so
+  an application can size once and reuse the profile.
+
+### 7.6 Several cognitive contexts in one agent or session
+
+- **[source]** Today one bridge attaches per D2 context
+  (`agent_async_attach_cognition` returns `AGENT_BUSY` for a second), and
+  a session is opened over one D2 context. So two models cannot feed the
+  same session today. That is a real constraint, not only a decision.
+- **[proposed]** Keep one model per cognitive context (bridge). Let a D2
+  context host a bounded number of bridges: a new `cognitive` field in
+  `AgentAsyncLimits`, ceiling 8, with 0 or the default meaning 1
+  (today's behaviour). The pump and signal iterate over attached
+  bridges, so each keeps its own reservation, windows, accounting and R1
+  state, and one bridge's disable does not affect another. Bindings tie
+  agent members to a bridge, so one agent member can bind to several
+  bridges (one binding each). Each bridge registers its own typed
+  sources, so a session run can combine generation from one model with
+  temporal results from another. That makes multi-model and multimodal
+  runs a composition of bridges, not a wider bridge.
+- This is small (a list instead of one pointer, iteration in pump and
+  signal, close refused while any bridge is attached) and is proposed
+  inside A4.4. Qualification: two bridges (generation and temporal) on
+  one D2 context and one session, independent pause and cancellation, a
+  disable of one with the other unaffected, and the ceiling refused at
+  its edge.
