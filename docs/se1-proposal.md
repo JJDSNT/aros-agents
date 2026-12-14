@@ -363,3 +363,124 @@ Controls preserved for a future investigation:
 2. The same controls on a pair that includes upstream #2683.
 3. Both controls under `Run` and as consecutive Shell commands, given the
    pertaskbase note's distinction between the two.
+
+## A4.3 result (D3 streaming and R1, native hosted x86_64)
+
+Authorized by the owner on 2026-12-13 after the A4.2 review. Same pair,
+worktree and build as A4.2. Evidence: [a43/](../AI_context/evidence/se1/a43/).
+
+Reproduce (in addition to A4.2):
+
+    scripts/build-session-d3.sh $pair/bin/x86_64-aros-gcc <hosted-dir> <aros-inference> <out>
+    python3 -I scripts/run-native.py $pair/guest <out>/stage <run> "SE1 COMPLETE" se1cog \
+        --bind Libs/inference.library=<v4 production> --bind d3.model=<SmolLM2 GGUF> --memory 384
+
+`run-native.py` gained `--bind` (read-only bind mount of a large shared
+file over a placeholder: no copy, no hard link), `--copy` and `--memory`.
+
+### Streamed output in the session layer
+
+- `AgentSessionSetCounter(session, counter, data)` installs one
+  application counter per session; `AgentSessionTrackOutput(session, run,
+  operation)` tracks an operation whose output the counter reports. The
+  counter runs on the owner task inside `AgentSessionPump`, with the
+  session busy (reads allowed, mutation refused). Replacing the counter is
+  refused while a counted operation is not quiescent.
+- `AGENT_SE_OUTPUT` (detail: D2 id; value: units now available) is emitted
+  only when the count rises; a decrease or a counter error is refused
+  without effect. The final count is read before quiescence is reported,
+  so output always precedes the operation's final event and the run's
+  finish (the order AG-UI needs). `AgentRunInfo.output` makes the count
+  snapshot-visible.
+- The layer still uses only D2 vectors and builds against v2. The D3
+  adapter is a five-line counter over `AgentCogRead` with a NULL
+  destination, in the application ([cognitive.c](../tests/session/cognitive.c)).
+- Cost: 4 bytes per operation slot plus two pointers per session. A first
+  design stored the counter in every slot (24 bytes each: 286,816 bytes at
+  the ceilings); it was replaced before acceptance. Session allocation is
+  now 4,960 bytes at the test limits and 204,896 bytes at the ceilings
+  (A4.2: 4,848 and 188,528).
+
+| Check | Result |
+|---|---|
+| Acceptance 5, inference present | `se1cog`: SmolLM2 generation through a session run, read by an observer only when told by events: 16 pieces with token and byte parity to the accepted D3 stream; 16 output events, all before the operation's final event and `RUN_FINISHED`; first output 180–225 ticks of 200 Hz (D3 baseline 228). Observer cancel mid-stream: run cancelled, the one committed piece reported as output, applied effect, quiescence before release |
+| Acceptance 5, inference absent | All shared session scenarios (now eight, including streamed output) pass on agents.library v3 without inference.library, and with it present |
+| Host model | 8 scenarios under ASan/UBSan; 11 mutants rejected, four new: event on unchanged count, decrease accepted, session mutable from the counter, final count not read at quiescence |
+| Memory | Session with two D3 runs returns exactly after one warm-up generation outside the session; streamed-output scenario 0 bytes over 30 repetitions. Without the warm-up, 208 bytes stay allocated after the first generation in the process: outside the session layer, origin in D3/inference/backend first use not established |
+| Stack | Client peak unchanged (4,368 bytes); `AgentSessionPump` frame 160 bytes (was 144) |
+| ABI | agents.library v3 (production and fault) from `d94b3ff` and from this branch byte-identical; v2 unchanged (`edaef318…`) |
+| D3 regressions | integrated-absent, absent, probe, generation, adaptive, held-gen and no-language pass on the current pair with the D3-qualified v4 builds |
+| D1/D2 regressions | production and fault, D2 oracles, consolidation, stall and module pass again; their clients are byte-identical to A4.2 |
+
+### R1: what inference.library v4 delivers, and the D3 handling
+
+Source (aros-inference `814229f`, `src/async/context.c`, `mailbox.c`):
+each admitted request has one terminal envelope; `InfGetCompletion`
+dequeues it and marks it borrowed; the slot is reclaimed only after both
+`InfAckCompletion` and `InfReleaseRequest`. Acknowledgement replies the
+envelope and takes its receipt back at once, so receipts cannot be
+reordered between slots.
+
+Probe ([r1probe.c](../tests/session/r1probe.c), direct v4 client, SNN
+backend, [log](../AI_context/evidence/se1/a43/r1/se1r1probe.log)):
+
+| Sequence | Observed |
+|---|---|
+| Normal completion | One record, terminal; further gets empty |
+| Cancel after terminal, before and after retrieval | Accepted (`INF_OK`) without effect: status stays OK, no second record; after release `INF_INVALID` |
+| Double cancel of a queued request | Both accepted; one record, `INF_CANCELED` |
+| Release before retrieval | Accepted; poll then `INF_INVALID`, **the record is still delivered** with the released id; while it is unacknowledged `InfCloseContext` returns `INF_BUSY`; acknowledging it reclaims the slot |
+| Unknown and stale ids | `INF_INVALID` on cancel, release, acknowledge and poll; no record |
+| Totals | 5 requests, 5 records, none delivered twice |
+| Second acknowledgement | `INF_INVALID` |
+
+D3 source (`src/cognition.c`): a native handle is released only in
+`drain_terminal`, after its terminal record was consumed and
+acknowledged; `AgentCogUnbind` and `AgentCogClose` refuse while an
+operation holds a slot. So the only record the contract can deliver for
+an unknown request (release before retrieval) is never produced by D3.
+The unmatched, duplicate or non-terminal branch of
+`agent_cognitive_pump` is reachable only if inference.library violates
+its contract.
+
+Defined handling, against the conditions set in A3:
+
+- *Ownership.* Unchanged and sufficient: an operation keeps its slot, D2
+  packet and native handle until its terminal record is consumed,
+  acknowledged and released.
+- *Late completion.* Every terminal record matches its operation; a late
+  cancel does not change the reported status (D2 may already report the
+  cancel outcome; D3 reports the native status and effect). No quarantine
+  state is needed, and none is introduced.
+- *Contract violation (the R1 branch).* Today the record is dequeued and
+  not acknowledged, and the pump returns `AGENT_FAILED_UNKNOWN_EFFECT`
+  once. The native slot stays held, so `AgentCogClose` reports busy
+  indefinitely (the probe shows an unacknowledged record keeps the
+  context busy); an operation the record belonged to never quiesces, and
+  the session keeps its run closing and refuses close. Bounded (one
+  native slot, no memory growth) and visible, never silent.
+- *Bounds.* Fixed slots only.
+
+**Decision: no D3 change** (no evidence of a reachable defect). Recorded
+for the owner, not implemented: acknowledging and counting an unmatched
+terminal record would turn a contract violation into one error return
+instead of a context that can never close (the probe shows acknowledging
+a released id is valid and reclaims the slot).
+
+### Limits
+
+- The v4 inference.library binaries are the D3-qualified builds (made
+  with an older toolchain), bound unchanged; this establishes their
+  compatibility with the current image, not a rebuild with the current
+  pair.
+- The R1 probe used the SNN backend; generation receipts are covered by
+  the D3 generation and held-gen regressions, not by the probe.
+- The session member and the cognitive binding are distinct D2 members;
+  the session observes D3 operations by id. The binding's own agent is not
+  exposed by D3.
+- The streaming client's stack was not measured; D3 `submit-fault`,
+  `direct-gen` and `direct-snn` were not run in this cycle.
+- Fixtures were bound read-only from aros-inference's working directory;
+  the per-machine model store of POLICY 6.3 does not exist yet.
+- **Pending, explicitly:** P3 + L1 (A4.4), D4 tracked operations, 32-bit
+  and big-endian builds, m68k and constrained hardware, SMP.

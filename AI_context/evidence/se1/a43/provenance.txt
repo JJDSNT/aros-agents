@@ -1,0 +1,30 @@
+# SE1 A4.3 build and input provenance
+pair: /home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image
+compiler: x86_64-aros-gcc (GCC) 10.5.0
+genmodule: 99d35f1ef8ed66a1eb98fdd4e901ce36ed7d270bfb820e56f7ab12895a2e20fd
+inference SDK: aros-inference 814229f (include/libraries/inference.h, src/inference.conf), MIT
+
+# ABI: agents.library v3 (D3) built from d94b3ff (before SE1) and from this branch with the same pair
+df8c36fac6437608e4b074b014d1a602ca5ecb1be810772e381cf7b3c8e6ecf3  lib3-d94b3ff/stage/Libs/agents.library
+df8c36fac6437608e4b074b014d1a602ca5ecb1be810772e381cf7b3c8e6ecf3  d3/stage/Libs/agents.library
+df81350c6054822741805f2d31243c947400fe7335f4343bdca956a9e1af7447  lib3-d94b3ff/fault/Libs/agents.library
+df81350c6054822741805f2d31243c947400fe7335f4343bdca956a9e1af7447  d3/fault/Libs/agents.library
+v2: edaef31805410127d767292becb2ed563caf64f4d0c13c637c60582cf84633d4 (unchanged from A4.2)
+
+# Bound read-only, not copied (external binaries and weights are not stored here)
+v4 production inference.library (D3-qualified build, older toolchain, not rebuilt): a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee
+v4 no-language inference.library: 4742b1dcd14940cc2230a6e50f265aeb87c469759e303a937df2b8eb498ed11d
+SmolLM2 Q4_K_M GGUF (Apache-2.0, per D3/E4): 8030f04528538d47bda434f6f0bdf3952c40a58123e4d5e755332f23731a8684
+synthetic LIF: 82d4865553d400e32e4ad0411b322abf5d7360dc9a3642c98c819eef19c86d1f
+
+# Staged artifacts
+7b89bda1f8395beac2fb44f42cbadc086715827990b9f33f5a98c9d7e12587b9  d3/stage/C/agentsdirect
+e1ad35c00312d59077e4e2fe70c707142d524d8d543e45f9905cdb788027fdb1  d3/stage/C/agentstest
+d048373eb3b17af62f1b6cd9bc811becd3f4dcc5ecc1654bdb4b6b41357c7824  d3/stage/C/d3probe
+61521df156073914c20e26439764d405c79a4299257e088f9724ed25c9bb9856  d3/stage/C/d3test
+31e5538f3e24c215a4ca9a6df14029bd364f4a3bcac3f2c17422b90e92794355  d3/stage/C/se1cog
+1a07d84ce8019e4ae5b22771ecf5edfe1c4965e202dc16f0ba9b76a33b0bf7ae  d3/stage/C/se1r1probe
+926b9b1328ecc128828d81ab93bcd756e9da44d2449cd02233eb6392c29c18a6  d3/stage/C/se1test
+d8eb9233eecffef2e2d9e4b775da57b3e79ef7b5a00e9e73b6762fb4f05ca35e  d3/fault/C/agentstest
+61521df156073914c20e26439764d405c79a4299257e088f9724ed25c9bb9856  d3/fault/C/d3test
+9a26cfa0c0868074b911f388d21f4c5d440e9cd810989fc41ab58f746ab562e5  se1/stage/C/se1test

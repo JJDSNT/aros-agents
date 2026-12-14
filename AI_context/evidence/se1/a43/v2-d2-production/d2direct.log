@@ -1,0 +1,10 @@
+D2 mode=direct
+METRIC application=296 available_delta=528
+METRIC hz=200 pair=0 operations=400000
+METRIC sample=0 ticks=1109
+METRIC sample=1 ticks=1080
+METRIC sample=2 ticks=1122
+METRIC sample=3 ticks=1154
+METRIC sample=4 ticks=1239
+METRIC available_before=266188624 available_after=266188624
+D2 COMPLETE

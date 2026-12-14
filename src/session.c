@@ -11,10 +11,10 @@ enum { MAX_RUNS = 64, MAX_OPS = 64, MAX_ATTACH = 16, MAX_EVENTS = 1024,
        MAX_INTERRUPTS = 16, MIN_ID = 12, MAX_ID = 128, MAX_ANSWER = 4096 };
 
 struct SessionOp {
-    ULONG id;
-    BOOL owned, quiescent;
+    ULONG id, output;
     LONG outcome;
     enum AgentEffect effect;
+    UBYTE owned, quiescent, counted;
 };
 
 struct SessionRun {
@@ -47,6 +47,8 @@ struct AgentSession {
     UQUAD sequence;
     ULONG state_version, next_run, next_interrupt, next_attachment, attachments;
     BOOL complete, busy;
+    AgentSessionCounter counter;
+    APTR counter_data;
     struct SessionRun *runs;
     struct SessionInterrupt *ints;
     struct AgentAttachment *atts;
@@ -341,10 +343,12 @@ static BOOL tracked(const struct AgentSession *s, ULONG id)
     return FALSE;
 }
 
-static void add_op(struct AgentSession *s, struct SessionRun *r, ULONG id, BOOL owned)
+static void add_op(struct AgentSession *s, struct SessionRun *r, ULONG id, BOOL owned,
+                   BOOL counted)
 {
-    r->ops[r->count++] = (struct SessionOp){.id = id, .owned = owned, .outcome = AGENT_PENDING,
-                                     .effect = AGENT_EFFECT_UNKNOWN};
+    r->ops[r->count++] = (struct SessionOp){.id = id, .outcome = AGENT_PENDING,
+                                            .effect = AGENT_EFFECT_UNKNOWN, .owned = owned,
+                                            .counted = counted};
     emit(s, AGENT_SE_OPERATION, r->serial, id, AGENT_PENDING, AGENT_EFFECT_UNKNOWN, 0, 0);
 }
 
@@ -371,17 +375,19 @@ LONG AgentSessionSubmit(struct AgentSession *s, ULONG run,
         emit(s, AGENT_SE_COMPLETE, run, 0, AGENT_ACHIEVED, AGENT_EFFECT_UNKNOWN, 0, 0);
     }
     if (status == AGENT_PENDING) {
-        add_op(s, r, id, TRUE);
+        add_op(s, r, id, TRUE, FALSE);
         *operation = id;
     }
     return status;
 }
 
-LONG AgentSessionTrack(struct AgentSession *s, ULONG run, ULONG operation)
+static LONG track(struct AgentSession *s, ULONG run, ULONG operation, BOOL counted)
 {
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
+    if (counted && !s->counter)
+        return AGENT_INVALID;
     struct SessionRun *r = find_run(s, run);
     struct AgentAsyncResult result;
     if (!r || r->state != AGENT_RUN_ACTIVE || tracked(s, operation))
@@ -391,7 +397,31 @@ LONG AgentSessionTrack(struct AgentSession *s, ULONG run, ULONG operation)
     status = AgentAsyncInspect(s->context, operation, &result);
     if (status != AGENT_OK)
         return status;
-    add_op(s, r, operation, FALSE);
+    add_op(s, r, operation, FALSE, counted);
+    return AGENT_OK;
+}
+
+LONG AgentSessionTrack(struct AgentSession *s, ULONG run, ULONG operation)
+{
+    return track(s, run, operation, FALSE);
+}
+
+LONG AgentSessionTrackOutput(struct AgentSession *s, ULONG run, ULONG operation)
+{
+    return track(s, run, operation, TRUE);
+}
+
+LONG AgentSessionSetCounter(struct AgentSession *s, AgentSessionCounter counter, APTR data)
+{
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    for (ULONG i = 0; i < s->limits.runs; i++)
+        for (ULONG j = 0; s->runs[i].serial && j < s->runs[i].count; j++)
+            if (s->runs[i].ops[j].counted && !s->runs[i].ops[j].quiescent)
+                return AGENT_BUSY;
+    s->counter = counter;
+    s->counter_data = counter ? data : NULL;
     return AGENT_OK;
 }
 
@@ -625,6 +655,23 @@ static void quiesce(struct AgentSession *s, struct SessionRun *r, struct Session
     emit(s, AGENT_SE_OPERATION, r->serial, op->id, outcome, effect, 0, 0);
 }
 
+static LONG observe_output(struct AgentSession *s, struct SessionRun *r, struct SessionOp *op)
+{
+    ULONG count = op->output;
+    s->busy = TRUE; /* the counter may read the session, not change it */
+    LONG status = s->counter(s->counter_data, op->id, &count);
+    s->busy = FALSE;
+    if (status != AGENT_OK)
+        return status;
+    if (count < op->output || count > 0x7fffffffUL)
+        return AGENT_INVALID;
+    if (count > op->output) {
+        op->output = count;
+        emit(s, AGENT_SE_OUTPUT, r->serial, op->id, AGENT_OK, AGENT_EFFECT_UNKNOWN, (LONG)count, 0);
+    }
+    return AGENT_OK;
+}
+
 LONG AgentSessionPump(struct AgentSession *s)
 {
     LONG status = entry(s, TRUE);
@@ -657,6 +704,12 @@ LONG AgentSessionPump(struct AgentSession *s)
             }
             if (status != AGENT_OK)
                 return status;
+            if (op->counted) {
+                /* Read before quiescence: output precedes the final events. */
+                status = observe_output(s, r, op);
+                if (status != AGENT_OK)
+                    return status;
+            }
             if (!result.quiescent)
                 continue;
             quiesce(s, r, op, result.outcome, result.effect);
@@ -687,8 +740,11 @@ LONG AgentSessionSnapshot(struct AgentSession *s, struct AgentSessionSnapshot *o
 
 static void run_info(const struct SessionRun *r, struct AgentRunInfo *out)
 {
+    ULONG output = 0;
+    for (ULONG i = 0; i < r->count; i++)
+        output += r->ops[i].output;
     *out = (struct AgentRunInfo){r->serial, r->state, r->outcome, r->code, r->flags, r->count,
-                                 pending(r), r->resumed, r->starter, r->id, r->id_bytes};
+                                 pending(r), r->resumed, r->starter, output, r->id, r->id_bytes};
 }
 
 LONG AgentSessionRunAt(struct AgentSession *s, UQUAD sequence, ULONG index,

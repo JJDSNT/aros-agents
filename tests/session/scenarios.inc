@@ -525,6 +525,126 @@ static void bounds_and_teardown(void)
     platform_scenario("limits, member pin, reentry, wrong task,");
 }
 
+/* 8: streamed output through an application counter (D3 pieces, tool progress). */
+struct Stream {
+    ULONG count;
+    unsigned reads;
+    LONG fail;
+    BOOL reenter;
+};
+static struct Stream stream;
+
+static LONG count_output(APTR data, ULONG operation, ULONG *count)
+{
+    struct Stream *st = data;
+    (void)operation;
+    st->reads++;
+    if (st->reenter) {
+        ULONG run;
+        struct AgentRunInfo info;
+        assert(AgentSessionStart(app.session, NULL, NULL, 0, &run) == AGENT_BUSY);
+        assert(AgentSessionPump(app.session) == AGENT_BUSY);
+        assert(AgentSessionRunInfo(app.session, app.run, &info) == AGENT_OK);
+    }
+    if (st->fail)
+        return st->fail;
+    *count = st->count;
+    return AGENT_OK;
+}
+
+static void session_pump_only(void)
+{
+    while (AgentAsyncPump(app.context, 8) == AGENT_MORE)
+        ;
+    assert(AgentSessionPump(app.session) == AGENT_OK);
+}
+
+static void streamed_output(void)
+{
+    setup(64);
+    struct AgentAttachment *ui;
+    struct AgentObservation o = {ACT, 1};
+    struct AgentRunInfo info;
+    ULONG op, other;
+    assert(AgentSessionAttach(app.session, AGENT_RIGHT_START, &ui) == AGENT_OK);
+    memset(&stream, 0, sizeof stream);
+    ULONG run = start(ui, "stream");
+    app.run = run;
+    assert(AgentAsyncSubmit(app.agent, &o, &op) == AGENT_PENDING);
+    assert(AgentSessionTrackOutput(app.session, run, op) == AGENT_INVALID); /* no counter */
+    assert(AgentSessionSetCounter(app.session, count_output, &stream) == AGENT_OK);
+    assert(AgentSessionTrackOutput(app.session, run, op) == AGENT_OK);
+    assert(AgentSessionTrackOutput(app.session, run, op) == AGENT_INVALID);
+    assert(AgentSessionSetCounter(app.session, NULL, NULL) == AGENT_BUSY); /* mid-stream */
+
+    session_pump_only();                  /* zero: nothing to report */
+    stream.count = 2;
+    session_pump_only();
+    session_pump_only();                  /* unchanged: no event */
+    stream.count = 5;
+    stream.reenter = TRUE;
+    session_pump_only();
+    stream.reenter = FALSE;
+    stream.count = 4;                     /* a decreasing count is refused */
+    assert(AgentSessionPump(app.session) == AGENT_INVALID);
+    stream.count = 5;
+    stream.fail = AGENT_FAILED_NO_EFFECT; /* so is a failing counter */
+    assert(AgentSessionPump(app.session) == AGENT_FAILED_NO_EFFECT);
+    stream.fail = 0;
+    assert(AgentSessionRunInfo(app.session, run, &info) == AGENT_OK && info.output == 5);
+
+    /* Final pieces arrive with quiescence: output first, then the finish. */
+    finish_success(run);
+    reply(take(), AGENT_EFFECT_APPLIED);
+    stream.count = 7;
+    session_pump_only();
+    assert(AgentSessionRunInfo(app.session, run, &info) == AGENT_OK &&
+           info.state == AGENT_RUN_FINISHED && info.outcome == AGENT_RUN_SUCCESS &&
+           info.output == 7 && info.flags == AGENT_RUN_APPLIED_EFFECT);
+    unsigned reads = stream.reads;
+    assert(AgentAsyncRelease(app.context, op) == AGENT_OK);
+    session_pump_only();
+    assert(stream.reads == reads);        /* quiescent: never read again */
+
+    static const struct { ULONG kind; LONG value; } expected[] = {
+        {AGENT_SE_RUN_STARTED, 0}, {AGENT_SE_OPERATION, 0}, {AGENT_SE_OUTPUT, 2},
+        {AGENT_SE_OUTPUT, 5}, {AGENT_SE_RUN_CLOSING, 0}, {AGENT_SE_OUTPUT, 7},
+        {AGENT_SE_OPERATION, 0}, {AGENT_SE_RUN_FINISHED, 0}};
+    struct AgentSessionEvent e;
+    UQUAD last = 0;
+    for (unsigned i = 0; i < sizeof expected / sizeof expected[0]; i++) {
+        assert(AgentSessionNext(ui, &e) == AGENT_OK);
+        assert(e.kind == expected[i].kind && e.run == run && e.sequence > last);
+        if (e.kind == AGENT_SE_OUTPUT)
+            assert(e.detail == op && e.value == expected[i].value);
+        last = e.sequence;
+    }
+    assert(AgentSessionNext(ui, &e) == AGENT_EMPTY);
+
+    /* Released by its owner before the session saw it settle: unknown
+     * effect, and the counter of a released operation is not read. */
+    ULONG second = start(NULL, NULL);
+    app.run = second;
+    assert(AgentAsyncSubmit(app.agent, &o, &other) == AGENT_PENDING);
+    assert(AgentSessionTrackOutput(app.session, second, other) == AGENT_OK);
+    reply(take(), AGENT_EFFECT_APPLIED);
+    while (AgentAsyncPump(app.context, 8) == AGENT_MORE)
+        ;
+    assert(AgentAsyncRelease(app.context, other) == AGENT_OK);
+    reads = stream.reads;
+    assert(AgentSessionPump(app.session) == AGENT_OK);
+    assert(stream.reads == reads);
+    assert(AgentSessionRunInfo(app.session, second, &info) == AGENT_OK &&
+           info.flags == AGENT_RUN_UNKNOWN_EFFECT && info.output == 0);
+    finish_success(second);
+    session_pump_only();
+    assert(AgentSessionSetCounter(app.session, NULL, NULL) == AGENT_OK); /* all quiescent */
+    assert(AgentSessionDetach(ui) == AGENT_OK);
+    teardown();
+    puts("PASS streamed output: counted, ordered before the finish, refusals without effect");
+    platform_scenario("streamed output");
+}
+
 static void run_scenarios(void)
 {
     attach_observe_detach();
@@ -534,4 +654,5 @@ static void run_scenarios(void)
     expiry_partial_stale();
     cancel_withdraws();
     bounds_and_teardown();
+    streamed_output();
 }

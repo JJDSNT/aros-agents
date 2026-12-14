@@ -1,0 +1,7 @@
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:49:13:cog_count	160	static
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:59:27:decide	8	static
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:68:13:permit	8	static
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:142:12:submit_run	160	static
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:82:12:observe	528	static
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:119:12:drive	80	static
+/home/jaime/aros-agents-se1-claude/tests/session/cognitive.c:247:5:main	656	dynamic,bounded

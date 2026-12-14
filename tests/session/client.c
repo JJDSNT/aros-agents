@@ -463,6 +463,7 @@ int main(void)
     ok &= check(attribute("expiry_partial_stale", expiry_partial_stale) == 0, "expiry memory");
     ok &= check(attribute("cancel_withdraws", cancel_withdraws) == 0, "withdraw memory");
     ok &= check(attribute("lifecycle_churn", lifecycle_churn) == 0, "churn memory");
+    ok &= check(attribute("streamed_output", streamed_output) == 0, "output memory");
     LONG bounds = attribute("bounds_and_teardown (one child process)", bounds_and_teardown);
     LONG late = attribute("provider_task_late_completion (one child process)",
                           provider_task_late_completion);

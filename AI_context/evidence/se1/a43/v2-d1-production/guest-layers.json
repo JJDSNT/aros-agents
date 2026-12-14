@@ -1,0 +1,32 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/se1/stage/Libs/agents.library",
+      "bytes": 30384,
+      "sha256": "edaef31805410127d767292becb2ed563caf64f4d0c13c637c60582cf84633d4"
+    },
+    "C/agentsdirect": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/se1/stage/C/agentsdirect",
+      "bytes": 52528,
+      "sha256": "7b89bda1f8395beac2fb44f42cbadc086715827990b9f33f5a98c9d7e12587b9"
+    },
+    "C/agentstest": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/se1/stage/C/agentstest",
+      "bytes": 53352,
+      "sha256": "99ed460cf72b978ff8c22f9a94d48fa34d645d35fb06c07c67cebaa03252fc7b"
+    }
+  },
+  "bound_read_only": {},
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "C:agentsdirect >SYS:agentsdirect.log",
+    "C:agentstest >SYS:agentstest.log",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}

@@ -9,6 +9,12 @@ Kept afterwards: client logs, bootstrap log, the upper layer (everything
 the guest wrote) and guest-layers.json naming each lower layer.
 
   run-native.py IMAGE STAGE OUTPUT MARKER CLIENT [CLIENT ...] [--options ' --x']
+      [--copy GUEST=HOST] [--bind GUEST=HOST] [--memory MIB]
+
+--copy adds a small file to the inputs layer. --bind exposes a large shared
+file (a model, a prebuilt module) read-only at GUEST by a bind mount over a
+placeholder, so it is neither copied nor hard-linked (POLICY 6.2, 6.3).
+--memory sets the guest RAM through a copy of AROSBootstrap.conf.
 """
 import argparse
 import ctypes
@@ -52,6 +58,26 @@ def mount(lower, upper, work, merged):
         raise OSError(error, f"overlay mount: {os.strerror(error)}")
 
 
+MS_RDONLY, MS_REMOUNT, MS_BIND = 1, 32, 4096
+
+
+def bind(source, target):
+    if libc.mount(str(source).encode(), str(target).encode(), None, MS_BIND, None) != 0 or \
+            libc.mount(None, str(target).encode(), None, MS_REMOUNT | MS_BIND | MS_RDONLY, None) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, f"bind {source}: {os.strerror(error)}")
+
+
+def pairs(values):
+    result = {}
+    for value in values:
+        guest, _, host = value.partition("=")
+        if not guest or not host or guest.startswith("/") or ".." in guest.split("/"):
+            raise ValueError(f"expected GUEST=HOST, got {value}")
+        result[guest] = Path(host).resolve(strict=True)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("image", type=Path)
@@ -62,6 +88,9 @@ def main():
     parser.add_argument("--options", default="")
     parser.add_argument("--no-library", action="store_true")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--copy", action="append", default=[])
+    parser.add_argument("--bind", action="append", default=[])
+    parser.add_argument("--memory", type=int)
     args = parser.parse_args()
     enter_namespace()
 
@@ -79,8 +108,19 @@ def main():
         files["Libs/agents.library"] = stage / "Libs/agents.library"
     for client in args.clients:
         files[f"C/{client}"] = stage / "C" / client
+    files.update(pairs(args.copy))
+    binds = pairs(args.bind)
     for target, source in files.items():
+        (inputs / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, inputs / target)
+    for target in binds:
+        (inputs / target).parent.mkdir(parents=True, exist_ok=True)
+        (inputs / target).touch()
+    if args.memory:
+        conf = (image / "boot/linux/AROSBootstrap.conf").read_text()
+        conf = re.sub(r"^memory\s+.*\n", "", conf, flags=re.M)
+        (inputs / "boot/linux").mkdir(parents=True, exist_ok=True)
+        (inputs / "boot/linux/AROSBootstrap.conf").write_text(f"memory {args.memory}\n" + conf)
     commands = ["FailAt 21", "C:Stack 131072"]
     commands += [f"C:{client} >SYS:{client}.log{args.options}" for client in args.clients]
     commands.append("C:Shutdown")
@@ -91,13 +131,20 @@ def main():
         "pair": str(image.parent),
         "inputs": {name: {"source": str(src), "bytes": src.stat().st_size, "sha256": sha256(src)}
                    for name, src in files.items()},
+        "bound_read_only": {name: {"source": str(src), "bytes": src.stat().st_size, "sha256": sha256(src)}
+                            for name, src in binds.items()},
+        "memory_mib": args.memory,
         "startup": commands,
         "overlay": True,
     }
     mount([inputs, image], upper, work, merged)
     bootstrap = out / "bootstrap.log"
     failure = None
+    bound = []
     try:
+        for target, source in binds.items():
+            bind(source, merged / target)
+            bound.append(merged / target)
         env = dict(os.environ)
         env.pop("DISPLAY", None)
         with bootstrap.open("wb") as log:
@@ -124,6 +171,8 @@ def main():
             if log.exists():
                 shutil.copy2(log, out / f"{client}.log")
     finally:
+        for target in reversed(bound):
+            libc.umount2(str(target).encode(), 0)
         if libc.umount2(str(merged).encode(), 0) != 0:
             print(f"unmount failed: {os.strerror(ctypes.get_errno())}", file=sys.stderr)
         else:

@@ -1,0 +1,8 @@
+SE1 A4.3 streamed D3 generation through the session layer
+METRIC eclock_hz=200
+METRIC stream pieces=16 output_events=16 session_pumps=18 counter_calls=18 first_output_ticks=180 finish_ticks=726
+PASS D3 generation streamed through session events: 16 pieces, byte and token parity, output before the operation's final event and the run's finish
+METRIC cancel committed_pieces=1 native_status=7 output_events=1
+PASS mid-stream cancel by the observer: cancelled run, committed prefix reported as output with applied effect, quiescence before release
+MEMORY session with two D3 runs after a warm-up generation: delta 0 bytes
+SE1 COMPLETE

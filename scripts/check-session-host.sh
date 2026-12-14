@@ -106,3 +106,11 @@ mutant 's/if (a->cursor + 1 < oldest)/if (a->cursor + 1 < oldest \&\& 0)/' \
     'overwritten events delivered as current'
 mutant 's/if (open_interrupts(s, 0))/if (0)/' \
     'ordinary input accepted while interrupted'
+mutant 's/    if (count > op->output) {/    if (count >= op->output) {/' \
+    "output event for an unchanged count"
+mutant 's/if (count < op->output || count > 0x7fffffffUL)/if (count > 0x7fffffffUL)/' \
+    "decreasing output count accepted"
+mutant 's/    s->busy = TRUE; \/\* the counter may read the session, not change it \*\//    (void)0;/' \
+    "session mutable from the output counter"
+mutant 's/            if (op->counted) {/            if (op->counted \&\& !result.quiescent) {/' \
+    "final output not read at quiescence"

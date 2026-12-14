@@ -75,7 +75,7 @@ enum AgentSessionEventKind {
     AGENT_SE_INTERRUPT,        /* detail: interrupt serial; outcome: new state */
     AGENT_SE_STATE,            /* detail: new state version */
     AGENT_SE_COMPLETE,         /* achievement objective reached */
-    AGENT_SE_OUTPUT            /* reserved for streamed output (D3) */
+    AGENT_SE_OUTPUT            /* detail: D2 id; value: output units now available */
 };
 
 struct AgentSessionEvent {
@@ -109,6 +109,7 @@ struct AgentRunInfo {
     ULONG pending;   /* operations not yet quiescent */
     ULONG resumed;   /* serial of the interrupted run, or 0 */
     ULONG starter;   /* attachment serial, 0 for the owner */
+    ULONG output;    /* output units reported over the run's operations */
     const UBYTE *id;
     ULONG id_bytes;
 };
@@ -166,8 +167,23 @@ LONG AgentSessionStart(struct AgentSession *session, struct AgentAttachment *by,
                        const UBYTE *id, ULONG id_bytes, ULONG *run);
 LONG AgentSessionSubmit(struct AgentSession *session, ULONG run,
                         const struct AgentObservation *observation, ULONG *operation);
-/* Associate an operation submitted elsewhere (D3, D4). Its owner releases it. */
+/* Associate an operation submitted elsewhere (D3, D4). Its owner releases it,
+ * after the session has reported it quiescent. */
 LONG AgentSessionTrack(struct AgentSession *session, ULONG run, ULONG operation);
+/* Reports how many output units (D3 generation pieces, tool progress) an
+ * operation has made available. Called on the owner task from
+ * AgentSessionPump while the session is busy; counts never decrease and
+ * stay below 2^31. One counter per session; it dispatches by operation
+ * when the application has several output sources. */
+typedef LONG (*AgentSessionCounter)(APTR data, ULONG operation, ULONG *count);
+/* Install or replace the counter; refused while a counted operation is
+ * not yet quiescent. A NULL counter removes it. */
+LONG AgentSessionSetCounter(struct AgentSession *session, AgentSessionCounter counter, APTR data);
+/* Track, and emit AGENT_SE_OUTPUT whenever the count rises. The final count
+ * is read before quiescence is reported, so output precedes the operation's
+ * final event and the run's finish. The session never reads the output
+ * itself; the application or an adapter does. */
+LONG AgentSessionTrackOutput(struct AgentSession *session, ULONG run, ULONG operation);
 /* outcome is SUCCESS, INTERRUPT or ERROR; the run finishes at quiescence. */
 LONG AgentSessionComplete(struct AgentSession *session, ULONG run, ULONG outcome, LONG code);
 LONG AgentSessionCancel(struct AgentSession *session, struct AgentAttachment *by, ULONG run);

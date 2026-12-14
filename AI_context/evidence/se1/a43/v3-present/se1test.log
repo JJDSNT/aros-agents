@@ -1,0 +1,42 @@
+SE1 A4.2 native session client
+LIBRARY agents.library 3.0
+STACK task stack 131072 bytes
+MEMORY session test limits {8,4,3,64,8,16,16}: 4960 bytes (D2 subscription accounting 80 bytes), returned on close: yes
+MEMORY session ceilings {64,64,16,1024,16,128,4096}: 204896 bytes (D2 subscription accounting 80 bytes), returned on close: yes
+PASS attach mid-run, correlated events, snapshot consistency, detach without cancel
+STACK 3344 bytes: attach mid-run, correlated events, snaps
+PASS cancel rights, cancelled after quiescence, late and unknown effects reported
+STACK 3344 bytes: cancel rights, cancelled after quiescenc
+PASS ring overflow, loss, snapshot resync without gap or duplicate
+STACK 3280 bytes: ring overflow, loss, snapshot resync wit
+PASS interrupt and resume: rights, one invocation, duplicate, refusal, forgotten record
+STACK 3344 bytes: interrupt and resume: rights, one invoca
+PASS expiry, partial, duplicate-entry and stale resumes refused
+STACK 3344 bytes: expiry, partial, duplicate-entry and sta
+PASS cancel of a closing interrupted run withdraws its interrupts
+STACK 3280 bytes: cancel of a closing interrupted run with
+PASS limits, member pin, reentry, wrong task, tracked release, accounting, teardown
+STACK 4304 bytes: limits, member pin, reentry, wrong task,
+PASS streamed output: counted, ordered before the finish, refusals without effect
+STACK 3344 bytes: streamed output
+MEMORY provider scenario residual 224 bytes
+PASS provider task, Exec signals, late completion and unknown effect
+STACK 4176 bytes: provider task, late completion
+PASS observer and run churn: 1000 rounds, ring wrap, no cancel on detach
+STACK 3408 bytes: observer and run churn
+MEMORY 30x control: child without NotifyOnDeath/ChildWait: delta 6736 bytes
+MEMORY 30x control: child process only, no session: delta 6720 bytes
+MEMORY 30x attach_observe_detach: delta 0 bytes
+MEMORY 30x cancel_rights: delta 0 bytes
+MEMORY 30x overflow_resync: delta 0 bytes
+MEMORY 30x interrupt_resume: delta 0 bytes
+MEMORY 30x expiry_partial_stale: delta 0 bytes
+MEMORY 30x cancel_withdraws: delta 0 bytes
+MEMORY 30x lifecycle_churn: delta 0 bytes
+MEMORY 30x streamed_output: delta 0 bytes
+MEMORY 30x bounds_and_teardown (one child process): delta 6720 bytes
+MEMORY 30x provider_task_late_completion (one child process): delta 6720 bytes
+MEMORY per child process (platform, no session): 225 bytes
+MEMORY 20 further passes: delta 8960 bytes, expected from 40 child processes 9000
+STACK peak across scenarios 4368 bytes
+SE1 COMPLETE

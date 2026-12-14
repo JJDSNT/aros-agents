@@ -1,0 +1,32 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d3/stage/Libs/agents.library",
+      "bytes": 42256,
+      "sha256": "df8c36fac6437608e4b074b014d1a602ca5ecb1be810772e381cf7b3c8e6ecf3"
+    },
+    "C/d3test": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d3/stage/C/d3test",
+      "bytes": 75816,
+      "sha256": "61521df156073914c20e26439764d405c79a4299257e088f9724ed25c9bb9856"
+    }
+  },
+  "bound_read_only": {
+    "Libs/inference.library": {
+      "source": "/home/jaime/aros-agents/.d3-work/v4-no-language/stage/Libs/inference.library",
+      "bytes": 1490904,
+      "sha256": "4742b1dcd14940cc2230a6e50f265aeb87c469759e303a937df2b8eb498ed11d"
+    }
+  },
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "C:d3test >SYS:d3test.log no-language",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}
