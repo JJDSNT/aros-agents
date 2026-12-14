@@ -1,9 +1,9 @@
 # SE1 A4.4 — Output storage, read positions and resource management (proposal)
 
-Status: architecture and decisions 1–6 approved by the owner on
-2026-12-14 with the refinements in section 6; the section 7 contract
-details were approved on 2026-12-14. Implemented and qualified on hosted
-x86_64 (section 8), for owner review. A4.3 is accepted and closed.
+Status: **accepted and closed on 2026-12-14** within the qualification
+scope in section 8, with all implementation decisions approved
+(section 8.6). Architecture and decisions 1–6 and the section 7 contract
+details were approved on 2026-12-14.
 Scope: the P3 and L1 findings ([foundation audit](se1-foundation-audit.md#l1--d3-generation-bounds-are-demonstration-sized),
 [Pestinha P3 follow-up](d3-pestinha-follow-up.md)), reviewed against the
 current implementation, including the A4.3 typed source table, and the
@@ -581,3 +581,23 @@ applying implicitly to the first binding.
 - 32-bit, big-endian, m68k, constrained hardware and SMP remain open.
 - Downstream consumers (aros-inference E5, Pestinha) were not rebuilt or
   run; they adapt in their own cycles.
+
+### 8.6 Acceptance (2026-12-14)
+
+The owner accepted A4.4, and with it SE1, within the scope above, and
+approved every implementation decision in the report:
+
+- read (staging) buffer `max(piece_bytes, AGENT_COG_READ_BYTES)`, with
+  the unreadable path contained by R1 (section 8.2);
+- the fault-stage first-piece hold selected by binding flag 10;
+- agents.library 2.1, 3.2 and 4.2 with the interface changes in
+  section 8.1, including `AGENT_FULL` beyond the cognitive-context limit.
+
+Accepted qualification results are those in section 8.3; evidence and
+provenance are preserved in
+[`AI_context/evidence/se1/a44/`](../AI_context/evidence/se1/a44/).
+External constraints, recorded and not embedded in Agents: one language
+model at a time in inference.library v4; a 224-byte residual per
+inference-context worker process; AROS TLSF size-class rounding outside
+the exact reservation. Remaining limitations: those in section 8.5.
+Downstream consumers adapt in their own cycles; no acceptance dependency.

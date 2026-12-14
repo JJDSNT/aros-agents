@@ -575,3 +575,20 @@ are recorded in the
 [A4.4 record](se1-a44-storage-proposal.md#8-implementation-and-qualification-2026-12-14).
 Pending: D4 tracked operations, 32-bit and big-endian builds, m68k and
 constrained hardware, SMP.
+
+## SE1 acceptance (2026-12-14)
+
+The owner accepted and closed SE1 on 2026-12-14 within its documented
+qualification scope: A4.1 on the Linux host, and A4.2, A4.3 (streaming,
+typed sources and R1) and A4.4 (storage, retention and multiple cognitive
+contexts) on native hosted x86_64. All A4.4 implementation decisions were
+approved ([A4.4 acceptance](se1-a44-storage-proposal.md#86-acceptance-2026-12-14)).
+Evidence and provenance: [`AI_context/evidence/se1/`](../AI_context/evidence/se1/).
+
+Remaining limitations, carried forward and not blocking: D4 tracked
+operations; 32-bit and big-endian builds; m68k and constrained hardware;
+SMP; R-2a (temporary, pending an independent inference.library
+initiative); the untested unreadable-piece path; the 224-byte residual
+per exited process (origin not established). Interfaces stay unfrozen
+under the decision register; downstream projects adapt in their own
+cycles. SE2 is pending and not started.

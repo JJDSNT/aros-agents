@@ -125,5 +125,6 @@ and the builds are now agents.library 4.2 (v3: 3.2, v2: 2.1, because
 with the same pinned mcp.library and servers; results are in the
 [A4.4 record](se1-a44-storage-proposal.md#8-implementation-and-qualification-2026-12-14).
 E5 `e5overlap` and Pestinha were not rebuilt or run: they are
-downstream and adapt in their own cycles. The sets pinned above remain
+downstream and adapt in their own cycles. Accepted with SE1 A4.4 on
+2026-12-14. The sets pinned above remain
 historical evidence and are not compatible with the new headers.
