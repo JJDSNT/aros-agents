@@ -1,7 +1,10 @@
 # SE2 protocol pin — AG-UI
 
-Status: pin and client choice for owner review, [ISSUE-0001](../AI_context/issues/ISSUE-0001.md)
-step B1. Read from primary source on 2026-12-13. Nothing implemented.
+Status: approved by the owner on 2026-12-13 with refinements (recorded in
+[ISSUE-0001](../AI_context/issues/ISSUE-0001.md)), step B1. Read from primary
+source on 2026-12-13. Nothing implemented. The pinned schema, SDK versions
+and commit below are fixed for SE2 qualification; changing any of them is a
+recorded decision.
 
 ## Pinned specification
 
@@ -12,6 +15,8 @@ step B1. Read from primary source on 2026-12-13. Nothing implemented.
 | Packages | `@ag-ui/core` 1.0.5, `@ag-ui/client` 1.0.5, `@ag-ui/encoder` 1.0.5 |
 | License | MIT (repository root `LICENSE`) |
 | Normative types | `sdks/typescript/packages/core/src/generated/types.ts` at that commit, generated from the 1.0 JSON schema |
+| Normative prose | `docs/spec/1.0/` at that commit, including `basic/transports/http-sse.mdx` and `events/lifecycle.mdx` |
+| Conformance | `spec/1.0/conformance/` streams at that commit, to be used as producer test vectors |
 
 Prose on docs.ag-ui.com still labels the extended run lifecycle as
 "draft" on the events page, while the 1.0 schema at the pinned commit
@@ -61,16 +66,50 @@ accepted and ignored. `parentRunId` is recorded, not interpreted.
   encoding), session binding. The transport interface is the only thing
   the codec sees, so shared HTTP infrastructure from AROS Sapience can
   replace it later without touching the codec or the session layer.
-- JSON: bounded parser and encoder with explicit limits; choice between a
-  vetted small MIT parser and a local one to be made with the transport
-  increment and its license recorded.
+- **JSON (audited 2026-12-13).** aros-inference has no JSON component.
+  aros-mcp has `src/core/mcp_json.{c,h}` (MIT, same copyright holder,
+  542 lines, host tests in `tests/host/json_cli.c`): strict RFC 8259 and
+  UTF-8, duplicate keys and lone surrogates rejected, maximum depth 16,
+  input cap, caller-supplied node array, no allocation, exact float-free
+  integers; a bounded writer with sticky errors and checked UTF-8.
+  It is not incremental: it parses one complete buffer. That fits SE2,
+  where the request body is length-bounded and fully buffered before
+  parsing, and each SSE event is written whole. Preferred: a pinned copy of
+  `mcp_json` with provenance (revision, license, local changes), instead
+  of a new external dependency. Incremental parsing is recorded as a
+  requirement for shared HTTP infrastructure only if a streamed request
+  body appears. Malformed input, depth, node exhaustion and size limits
+  are covered by its existing tests and will be repeated in the adapter.
+- **Cancellation (verified 2026-12-13).** AG-UI 1.0 defines no client
+  cancel request. Cancellation is a producer report: a producer that stops
+  a run for a non-failure reason MUST close what the run opened and finish
+  with `RUN_FINISHED` `outcome: {type: "cancelled"}`; if it cannot close in
+  order it reports `RUN_ERROR` (`docs/spec/1.0/events/lifecycle.mdx`,
+  "Cancelled runs"). A consumer that drops the connection has a
+  *truncated* run, not a cancelled one. SE2 therefore uses an explicitly
+  documented **extension**: a separate authenticated request naming
+  `threadId` and `runId` that asks the adapter to cancel through the SE1
+  session layer. Native cancellation semantics (D2 terminal, quiescence,
+  unknown effect) stay independent of the protocol; the adapter only
+  translates the native result into the 1.0 outcome.
 - Disconnect ≠ cancel: a dropped SSE connection detaches the attachment;
-  the run continues under its owner. Explicit cancel uses a separate
-  adapter request bound to the same authentication. Whether AG-UI 1.0
-  defines a standard cancel request is still to be verified; if it does,
-  that path is used instead.
-- Reconnect: a new attachment receives a snapshot then live events. No
-  durable replay is claimed.
+  the run continues under its owner.
+- **No stream resumption.** The 1.0 HTTP/SSE binding does not use
+  `Last-Event-ID` and a broken stream cannot be re-entered
+  (`http-sse.mdx`, "No resumption"). Re-entering a run in progress is
+  therefore also an extension (an observe request answered with a state
+  snapshot and then live events) or is not offered; the standard path is
+  a new run. No durable replay is claimed.
+
+## Relation to http.library
+
+Owner decision (2026-12-13): http.library in AROS Sapience is the next
+engineering objective after Agents Express and is not a prerequisite for
+SE2. The SE2 listener stays minimal and replaceable. SE2 records, for that
+later work: transport requirements met in practice (request size,
+connection count, SSE framing, keep-alive comments, backpressure,
+cancellation and disconnect handling, owner-task integration), its
+qualification evidence, and which code is reusable as it stands.
 
 ## Security boundaries (qualification profile)
 
@@ -85,7 +124,7 @@ identity is not forwarded to MCP.
 | Client | Role | Notes |
 |---|---|---|
 | `@ag-ui/client` 1.0.5 `HttpAgent` in a scripted host harness, validating every received event with `@ag-ui/core/schemas` 1.0.5 | **Primary qualification client** | Reference SDK, independent of this code, MIT. Deterministic and scriptable for failure paths (disconnect, cancel, overflow, malformed input, resume replay) |
-| AG-UI Dojo (`apps/dojo` at the pinned commit) or a minimal CopilotKit page | Visual demonstration | License header in `apps/dojo/LICENSE` to be confirmed before use |
+| AG-UI Dojo (`apps/dojo` at the pinned commit) | Visual demonstration | `apps/dojo/LICENSE` read 2026-12-13: MIT terms, copyright Tawkit Inc. and Markus Ecker 2025. Its own dependency licenses are checked when it is first built |
 | [OpenBot](https://github.com/CopilotKit/OpenBot) at `a2c6f1d16eee2157ade1dbb8c8260e11ec154f09` | Optional interoperability peer, evaluated after the primary client passes | MIT (GitHub metadata). Needs PostgreSQL, Better Auth, an OAuth provider or `OPENBOT_SINGLE_USER`, Docker; private agent addresses require `AGENT_ENDPOINT_ALLOWED_HOSTS`; plain-HTTP agent endpoints not confirmed. Not a dependency |
 
 ## SE2 qualification scenarios

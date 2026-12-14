@@ -1,0 +1,19 @@
+# SE1 A4.1 host model run, 2026-12-14T02:05Z
+# Host: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64; compiler: cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+# Command: scripts/check-session-host.sh (ASan/UBSan, then mutants)
+# Linux-host intermediate qualification; not evidence of native AROS behavior.
+PASS attach mid-run, correlated events, snapshot consistency, detach without cancel
+PASS cancel rights, cancelled after quiescence, late and unknown effects reported
+PASS ring overflow, loss, snapshot resync without gap or duplicate
+PASS interrupt and resume: rights, one invocation, duplicate, refusal, forgotten record
+PASS expiry, partial, duplicate-entry and stale resumes refused
+PASS cancel of a closing interrupted run withdraws its interrupts
+PASS limits, member pin, reentry, wrong task, tracked release, accounting, teardown
+PASS mutant rejected: consumed interrupt treated as open (duplicate effect)
+PASS mutant rejected: run finished before quiescence
+PASS mutant rejected: snapshot read across a moved sequence
+PASS mutant rejected: cancel of another attachment run
+PASS mutant rejected: partial resume accepted
+PASS mutant rejected: overwritten events delivered as current
+PASS mutant rejected: ordinary input accepted while interrupted
+# exit: 0

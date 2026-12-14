@@ -1,9 +1,9 @@
 # ISSUE-0001 — Agents Express (SE1–SE2)
 
-Status: A1 reviewed; A3 and B1 drafted for review (2026-12-13). Owner authorized the start of
+Status: A3 and B1 approved; A4.1 host model in review (2026-12-13). Owner authorized the start of
 SE1 with the audit and this tracker on 2026-12-13, before Passarela Express
-E3 completed. No implementation, ABI change or AROS build is authorized
-by this tracker yet.
+E3 completed. A4.1 (interface, Linux-host model, unit tests) is authorized; no ABI change
+or AROS build is authorized yet.
 Created: 2026-12-13
 
 ## Objective
@@ -39,9 +39,10 @@ SE3–SE7 inform design only and are not implementation scope.
 |---|---|---|
 | A1 | Critical audit of D1–D4 against SE1–SE2 and the SE1–SE7 trajectory | Draft: [SE1 foundation audit](../../docs/se1-foundation-audit.md) |
 | A2 | Owner review of audit findings and open decisions (below) | Done 2026-12-13: D-1 to D-5 approved with refinements |
-| A3 | Bounded SE1 proposal: chosen layer, contracts, non-goals, acceptance and regression criteria | Draft: [SE1 proposal](../../docs/se1-proposal.md) |
-| A4 | SE1 implementation and native evidence (hosted x86_64 first) | Not authorized |
-| B1 | SE2 protocol pin: AG-UI revision, event subset, transport, client choice and licenses | Draft: [SE2 protocol pin](../../docs/se2-protocol-pin.md) — AG-UI 1.0 at `c19baf7`, `@ag-ui/client` 1.0.5 primary client |
+| A3 | Bounded SE1 proposal: chosen layer, contracts, non-goals, acceptance and regression criteria | Approved 2026-12-13 with refinements: [SE1 proposal](../../docs/se1-proposal.md) |
+| A4.1 | Session interface, Linux-host model and unit tests | Done for review: `include/libraries/agents_session.h`, `src/session.c`, `tests/session/host.c`, `scripts/check-session-host.sh`; [host log](../evidence/se1/a41-host.log) |
+| A4.2–A4.4 | Native hosted probe, D3 streaming and R1, P3+L1 storage proposal | Not authorized |
+| B1 | SE2 protocol pin: AG-UI revision, event subset, transport, client choice and licenses | Approved 2026-12-13 with refinements: [SE2 protocol pin](../../docs/se2-protocol-pin.md) — AG-UI 1.0 at `c19baf7`, `@ag-ui/client` 1.0.5 primary client |
 | B2 | SE2 adapter, independent client qualification and failure paths | Not authorized |
 
 ## Decisions
@@ -57,7 +58,19 @@ Owner, 2026-12-13: D-1 to D-5 of the [audit](../../docs/se1-foundation-audit.md#
 - R2: a minimal HTTP/SSE listener is acceptable for qualification if transport stays decoupled from AG-UI and replaceable by shared HTTP infrastructure within AROS Sapience.
 - General: Express is an incremental delivery strategy, not a reduction of architectural ambition; temporary qualification constraints must not unnecessarily limit future capabilities.
 
-Open for review in A3/B1: session layer directory and build integration; JSON parser choice; explicit cancel request versus a standard AG-UI cancel (to verify); frontend tools refused at first.
+Owner, 2026-12-13: A3 and B1 approved with these refinements.
+
+1. Session layer: independently buildable, reusable component in aros-agents, following existing structure and build conventions; core ABI and protocol independence preserved.
+2. JSON: prefer a small maintained parser with compatible license; audit aros-mcp and aros-inference first; evaluate incremental parsing, memory bounds, malformed input. Result: reuse a pinned copy of aros-mcp `mcp_json` (MIT); aros-inference has none ([pin](../../docs/se2-protocol-pin.md#transport)).
+3. Cancellation: AG-UI 1.0 defines no client cancel request (verified in the pinned prose); SE2 uses a documented extension; native semantics stay protocol-independent.
+4. Client-side tools: deferred for Express without architectural restriction on future support.
+5. Idempotency: session-lifetime guarantees distinguished from durable ones; no exactly-once claim for external effects with unknown outcome.
+6. R1 quarantine: define ownership, late completion handling, cleanup and quiescence; no unbounded retention.
+7. Snapshots: consistent with the event sequence; native session events independent of AG-UI serialization.
+8. R2: SE2 keeps a minimal replaceable HTTP/SSE transport and records requirements, evidence and reusable code for http.library, the next Sapience objective after Agents Express; http.library is not an SE2 prerequisite.
+9. Protocol qualification preserves the exact pinned schema and client versions. Dojo license resolved: MIT ([pin](../../docs/se2-protocol-pin.md#independent-clients)).
+
+Proceed with A4.1. The host model is an intermediate step, not evidence of native AROS compatibility.
 
 ## Log
 
@@ -67,3 +80,4 @@ Open for review in A3/B1: session layer directory and build integration; JSON pa
 - 2026-12-13: Owner approved D-1 to D-5 with refinements and asked for A3 and B1 in parallel. AG-UI pinned from source: protocol 1.0 (schema `https://ag-ui.com/spec/1.0/schema.json`), tag `release/2026-11-17`, commit `c19baf7aa9423ebaf7ee5f5e8a6cb3379bab974d`, packages 1.0.5, MIT. The 1.0 schema defines `RUN_FINISHED.outcome` as success, interrupt or cancelled and `RunAgentInput.resume`. OpenBot recorded at `a2c6f1d` as an optional peer (MIT; PostgreSQL, auth provider, Docker). SE1 proposal and SE2 pin drafted.
 
 - 2026-12-13: Owner confirmed R2 sequencing: qualify SE2 with a minimal replaceable HTTP/SSE listener, recording requirements and reusable code; after SE2, pursue http.library as the next engineering objective in aros-sapience (S26), followed by Agents integration. No new SE2 gate or implementation authorization is introduced by this decision.
+- 2026-12-13: A4.1. Pinned AG-UI 1.0 prose read: no client cancel request (`lifecycle.mdx`, "Cancelled runs"; abandoning a stream is truncation), no SSE stream resumption (`http-sse.mdx`); conformance streams exist under `spec/1.0/conformance/`. Dojo `LICENSE` is MIT. JSON audit: aros-mcp `src/core/mcp_json.{c,h}` (MIT, strict, bounded, non-allocating, not incremental); aros-inference has none. Session layer interface and implementation written on the public D2 vectors only (no core change). `scripts/check-session-host.sh` runs the real `src/async.c` with the session layer under Exec shims, ASan/UBSan: 7 scenarios pass (attach/observe/detach, cancel rights and late/unknown effects, ring overflow and resync, interrupt/resume with one invocation and duplicate detection, expiry/partial/stale, cancel withdrawing interrupts, limits/pin/reentry/wrong task/tracked release/teardown); 7 mutants rejected. D1 and D2 host checks still pass. A 32-bit host build was not possible (no 32-bit libc on this host). [Log](../evidence/se1/a41-host.log)

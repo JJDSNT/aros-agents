@@ -1,7 +1,7 @@
 # SE1 proposal — Agent Environment Foundation
 
-Status: bounded proposal for owner review, [ISSUE-0001](../AI_context/issues/ISSUE-0001.md)
-step A3. Builds on the [foundation audit](se1-foundation-audit.md) and the
+Status: approved by the owner on 2026-12-13 with refinements (recorded in
+[ISSUE-0001](../AI_context/issues/ISSUE-0001.md)), step A3. Builds on the [foundation audit](se1-foundation-audit.md) and the
 owner decisions D-1 to D-5 of 2026-12-13, with their refinements. No code
 exists yet; names below are working names, not ABI.
 
@@ -23,10 +23,13 @@ cognition and no MCP present.
 An optional, reusable **session layer** built only on the public D2/D3
 vectors of agents.library v4 (decision D-3). Core ABI unchanged.
 
-- Source in this repository beside the existing optional components; built
-  as a separately linkable component, not as new library vectors.
-  Concrete directory and build integration to be chosen with the first
-  host build, following the existing layout.
+- Source in this repository following its flat layout: interface
+  `include/libraries/agents_session.h`, implementation `src/session.c`,
+  host test `tests/session/host.c`, host check
+  `scripts/check-session-host.sh`. Built as a separately linkable object
+  for applications and adapters, not as new library vectors. It calls
+  agents.library only through its public functions and contains no
+  protocol or serialization code.
 - Opt-in like D3/D4: an application that never creates a session pays
   nothing.
 - Promotion of any part into agents.library vectors is a later decision
@@ -83,8 +86,14 @@ vectors of agents.library v4 (decision D-3). Core ABI unchanged.
 - Events after `S` are exactly those a resynchronized attachment receives
   next. Consistency comes from single-task access (current profile).
 - Application state stays application-owned. The layer stores a version
-  counter and calls an application serializer when a snapshot or
-  interrupt needs the state. No JSON or encoding in the layer.
+  counter; adapters obtain the state itself from the application.
+  No JSON or encoding in the layer.
+- **Consistency rule.** A snapshot names the session sequence `S` it was
+  taken at. Every snapshot read (run and interrupt enumeration) carries
+  `S` and is refused if any event was emitted since, so a reader can never
+  combine parts of two states. An attachment resynchronized to `S` then
+  receives exactly the events after `S`. Native session events are plain
+  structures, independent of AG-UI or any serialization.
 
 ### Attachment
 
@@ -123,11 +132,21 @@ Modelled after AG-UI 1.0 interrupts (decision D-5), but transport-free:
   application's `authorize` callback decides, and may check the interrupt
   record (proposal digest, expiry, answering attachment's `RESUME` right).
   A UI answer is never authorization by itself.
-- **No duplicated effects.** Each interrupt moves `OPEN` → `CONSUMING` →
+- **No duplicated effects, within stated limits.** Each interrupt moves `OPEN` → `CONSUMING` →
   `CONSUMED(outcome)`. A repeated identical resume (same interrupt id,
   status and payload digest) returns the recorded outcome and does not
   invoke again. A different answer after consumption is refused. An
   action with unknown effect is never retried automatically.
+- **Scope of the guarantee.** These are *session-lifetime* guarantees:
+  they hold while the session and its interrupt records exist in one
+  process. Nothing survives a process exit, library expunge or system
+  restart, and no durable guarantee is claimed in Express. A resume naming
+  an interrupt record that no longer exists is refused, never executed.
+  The layer guarantees at most one *invocation* per consumed interrupt; it
+  cannot guarantee exactly-once *external effects*. An invocation whose
+  outcome is unknown (post-send cancel, provider failure) is reported with
+  unknown effect and is never retried automatically; deciding what to do
+  is left to the application or the person.
 - **Continuity.** State version and run history survive the interrupt;
   a resume against a changed state version is refused unless the
   application allows it.
@@ -144,9 +163,21 @@ depth, open interrupts, id bytes). No hidden constants sized for a demo.
 - **R1 — unexpected inference completions.** Establish from the
   inference.library contract and a fault-injection test what
   `InfGetCompletion` can deliver for an unknown or already-terminal
-  request. Define the D3 handling: count it, quarantine the affected
-  operation with unknown effect instead of leaving it non-quiescent, and
-  keep other slots progressing. Change D3 only with that evidence.
+  request. Define the D3 handling before changing it, covering:
+  - *Ownership.* A quarantined operation keeps its slot, its D2 packet
+    and its native request handle; nothing is reclaimed while
+    inference.library may still own storage.
+  - *Late completion.* A completion that later matches a quarantined
+    operation is consumed normally (receipts acknowledged, request
+    released); one that matches nothing is counted and dropped.
+  - *Quiescence.* The D2 packet is returned with unknown effect only when
+    the native request is released or provably abandoned (context close
+    or abandonment, which quiesces the worker per the E4 contract).
+  - *Bounds.* Quarantine occupies the existing fixed slots only; it cannot
+    grow memory. A quarantined slot reduces capacity, is visible in
+    accounting, and is reclaimed at context close or abandonment. Close
+    reports busy rather than leaking.
+  Change D3 only with that evidence.
 - **P3 + L1 — fixed D3 storage.** One storage proposal covering temporal
   width (P3) and generation prompt/piece bounds (L1): model-sized
   reservation at open, explicit limits, small-model cost preserved
@@ -198,3 +229,41 @@ bookkeeping) for code size, memory and pump cost.
 Each increment records revisions, evidence and limits in ISSUE-0001.
 Native builds use an owned worktree/build registered in
 `~/aros-sdk/WORKSPACES.md` and tests on a copy of the reference image.
+
+## A4.1 result (Linux host)
+
+Interface: [agents_session.h](../include/libraries/agents_session.h).
+Implementation: [session.c](../src/session.c), on public D2 functions only;
+agents.library is unchanged. Check: `scripts/check-session-host.sh`, which
+compiles the real D2 core with the session layer under Exec shims, runs
+seven scenarios under ASan/UBSan and rejects seven mutants (duplicate
+resume, early finish, stale snapshot reads, cancel rights, partial resume,
+overwritten events, input while interrupted).
+[Log](../AI_context/evidence/se1/a41-host.log)
+
+Design points settled by the model:
+
+- Every snapshot-visible change emits an event (run started, closing,
+  finished, released; operation admitted and quiescent; interrupt state;
+  state version; completion), so a snapshot at `S` plus events after `S`
+  is exact. One shared bounded ring serves all attachments; a slow
+  attachment loses events and resynchronizes, the producer never blocks.
+- Operations are observed by `AgentAsyncInspect` polling, bounded by runs
+  × operations per pump, so D2 subscription loss cannot hide a
+  transition. The session's single D2 subscription is kept as a wake hint
+  and as a pin that keeps the member from being destroyed.
+- A run finishes only when every operation is quiescent, so its effect
+  flags are final. A stalled provider therefore delays the finish; that is
+  the honest D2 limit, not hidden.
+- Owned operations are released by the layer at quiescence; tracked
+  operations (D3, D4) are released by their owner, and one released
+  before the layer saw it settle is reported with unknown effect.
+- Strategy callbacks may raise interrupts and read the session; they
+  cannot submit, pump, cancel or close (refused as busy).
+- Interrupt records are kept while open or consuming and while either
+  their raising or resuming run is retained; after that, a resume naming
+  them is refused, never executed.
+
+Limits of this evidence: Linux host only, one owner task, deterministic
+provider driven by the test; no AROS build, no D3/D4 path, no 32-bit or
+big-endian build yet. Native hosted x86_64 is A4.2.
