@@ -65,3 +65,5 @@ Open for review in A3/B1: session layer directory and build integration; JSON pa
   `AGENTS.md` merge conflict resolved by keeping both sections (`d94b3ff`).
   Audit draft written from the source at `d94b3ff`; no native run yet.
 - 2026-12-13: Owner approved D-1 to D-5 with refinements and asked for A3 and B1 in parallel. AG-UI pinned from source: protocol 1.0 (schema `https://ag-ui.com/spec/1.0/schema.json`), tag `release/2026-11-17`, commit `c19baf7aa9423ebaf7ee5f5e8a6cb3379bab974d`, packages 1.0.5, MIT. The 1.0 schema defines `RUN_FINISHED.outcome` as success, interrupt or cancelled and `RunAgentInput.resume`. OpenBot recorded at `a2c6f1d` as an optional peer (MIT; PostgreSQL, auth provider, Docker). SE1 proposal and SE2 pin drafted.
+
+- 2026-12-13: Owner confirmed R2 sequencing: qualify SE2 with a minimal replaceable HTTP/SSE listener, recording requirements and reusable code; after SE2, pursue http.library as the next engineering objective in aros-sapience (S26), followed by Agents integration. No new SE2 gate or implementation authorization is introduced by this decision.
