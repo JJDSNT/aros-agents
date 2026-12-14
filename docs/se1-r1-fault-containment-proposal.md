@@ -1,0 +1,182 @@
+# SE1 R1 — Fault containment and recovery for cognitive completions (proposal)
+
+Status: proposal for owner review, 2026-12-14. Nothing here is implemented.
+Requested after the A4.3 review ([ISSUE-0001](../AI_context/issues/ISSUE-0001.md)).
+Scope: what D3 (`src/cognition.c`) does when inference.library v4
+(`814229f`) delivers a completion record that does not fit the contract,
+how to test it by injection, and how an affected operation and the
+cognitive context reach a safe terminal state.
+
+Evidence classes are marked: **[observed]** (native run), **[source]**
+(derived from reading the pinned source), **[untested]** (assumption).
+
+## 1. Baseline
+
+- **[observed]** A direct v4 client saw one terminal record per admitted
+  request in every sequence it tried; a record for a handle the caller no
+  longer holds appears only after release-before-retrieval; while a
+  record is unacknowledged, `InfCloseContext` returns `INF_BUSY`;
+  acknowledging it reclaims the slot ([probe log](../AI_context/evidence/se1/a43/r1/se1r1probe.log)).
+- **[source]** inference.library keys every request by `{slot,
+  generation}`. `InfGetCompletion` dequeues the slot's single envelope and
+  sets `borrowed`; `InfAckCompletion` acts only on an entry with that exact
+  key and `borrowed` set; a slot is reclaimed only after both acknowledge
+  and `InfReleaseRequest`. When the terminal phase is visible to
+  `InfPollRequest`, its envelope has already been posted (both happen
+  under the worker gate).
+- **[source]** On owner-task exit the v4 worker abandons the context:
+  reclaims all records, including unacknowledged ones, and reaps the
+  task's model and session handles (E3 documentation). There is no vector
+  to abandon a context while its owner lives.
+- **[source]** D3 releases a native handle only after its terminal record
+  was consumed and acknowledged; the completion queue is drained inside
+  the library and the inference context is private to D3, so neither the
+  application nor the session layer can observe or repair a record.
+  Any containment changes `cognition.c` and produces a new v3 binary.
+- **[source]** Today an unexpected record is dequeued, never acknowledged,
+  and the pump returns `AGENT_FAILED_UNKNOWN_EFFECT` once, without saying
+  what happened. Consequences are in the
+  [A4.3 record](se1-proposal.md#r1-what-inferencelibrary-v4-delivers-and-the-d3-handling).
+
+## 2. Fault model
+
+| Id | Condition | How it could arise |
+|---|---|---|
+| F1 | Record whose id matches no D3 operation; handle not live | Released before retrieval (only reachable by misuse); stale generation |
+| F2 | Record whose id matches no D3 operation; handle live | D3 lost the mapping (corruption, a future bug) |
+| F3 | Duplicate: record for an operation that already holds its terminal record | Envelope posted twice |
+| F4 | Non-terminal record (`phase` queued or running) | Contract breach |
+| F5 | Misattributed: record carries operation Y's id while Y's poll is not terminal | Key corruption |
+| F6 | Late: record after D2 already reported cancel, or after the D2 outcome was released early | Supported today; must stay correct |
+| F7 | Out of order: two slots finish in reverse order; terminal before the last partial; a record left in the queue when the pump returned early | Supported today; must stay correct |
+| F8 | Lost: an operation's poll is terminal but no record is ever delivered | Envelope dropped, or consumed as F2/F5 |
+
+F6 and F7 are legitimate orderings; they are regression cases for any change.
+
+## 3. Injection
+
+| Option | What | For | Against |
+|---|---|---|---|
+| I-a (recommended) | Test-only wrappers in the existing fault stage (`AGENTS_TEST_ALLOCATOR`): `InfGetCompletion`, `InfPollRequest` and `InfAckCompletion` go through a scripted table set by the fault client; it can hold, drop, duplicate, reorder, rewrite the key or phase of real records, or fabricate one | Deterministic; owned by aros-agents; same source as production; covers F1–F8 | Simulates inference misbehaviour; real records are mutated, not produced by a faulty library |
+| I-b | A fault build of inference.library in the sibling project, as for the existing allocation-fault build | Real library state behind every record | Sibling change and approval; fewer cases are reachable |
+| I-c | Direct client against the real library (done for release-before-retrieval) | Real behaviour of the reachable case | Cannot make D3 see it |
+
+Recommendation: I-a for the matrix, I-c kept as the real-library control,
+I-b only if the owner wants inference-side evidence.
+
+## 4. Recovery designs
+
+### R-0 — status quo
+No change. Unbounded effect: the cognitive component cannot be closed in
+the process; a live operation never quiesces; the session run and session
+cannot be released. Not acceptable for long-lived sessions.
+
+### R-1 — acknowledge and count every unmatched record
+Rejected. Safe for F1 only. For F3 and F4 an acknowledgement could reply
+an envelope whose request D3 still treats as live; it recovers nothing
+for F5 or F8.
+
+### R-2 — classify by key and poll, bounded quarantine, poll-based recovery (recommended)
+
+Every record is classified before any action. Acknowledgement happens
+only when the exact key is proven to belong to no live D3 operation, or
+to the operation being finished.
+
+| Case | Classification | Acknowledgement | Ownership and quarantine | Effect reported | Context close |
+|---|---|---|---|---|---|
+| Normal | Key matches a native operation without a record, phase terminal | In `drain_terminal`, as today | Unchanged | From terminal status, as today | Unaffected |
+| F1 | No operation has the key; `InfPollRequest` = invalid | Acknowledge the key (only an entry with that exact key and `borrowed` can be replied) | Nothing D3 owns; count `stray` | None (no D3 operation) | Unblocked by the acknowledgement |
+| F2 | No operation has the key; poll valid | If poll is terminal: acknowledge and release; otherwise quarantine the key until poll is terminal | D3 owns every request in its private context, so it may release it, but no D3 storage refers to it; count `orphan` | Unknown, counted (no D3 operation to carry it) | Unblocked once released |
+| F3 | Key matches an operation that already holds its record | Never | Drop; count `duplicate` | Unchanged | Unaffected |
+| F4 | Key matches an operation; phase not terminal | Never at this point | Operation enters *verify*: each pump polls it; continues normally when the genuine record arrives, or by F8 handling | From the eventual terminal status | Unaffected |
+| F5 | Key matches operation Y; poll of Y is not terminal | Never | Treated as F4 for Y; the real owner of the record is recovered by F8 | From Y's eventual status | Unaffected |
+| F6, F7 | Legitimate | As today | As today | As today | As today |
+| F8 | Operation native; its poll terminal; queue drained to empty with no record for it | Not possible: the envelope is not borrowed by D3 | Read results and pieces while the handle is live (`InfCopyResult`, `InfGetPartial`), then `InfReleaseRequest`; the native slot stays held: count `residue` | From the polled terminal status and flags (applied, absent or unknown by the existing rules); unknown if the poll is invalid | Busy while residue exists (see below) |
+
+Rules that hold for every case:
+
+- **No premature release.** A D2 packet is replied (operation quiescent)
+  only after D3 has stopped touching native storage for it: after
+  `InfReleaseRequest`, or when the handle is proven invalid. The D3 slot
+  is reused only after that.
+- **No foreign acknowledgement.** D3 acknowledges only (a) the key of the
+  operation it is finishing, or (b) a key that no live D3 operation holds.
+  The generation in the key prevents replying another request's envelope
+  in the same slot. **[source; injection must confirm]**
+- **Unknown effect stays unknown.** An effect is reported applied or absent
+  only from a terminal status read from the library (record or poll);
+  otherwise unknown, and the session flags the run.
+- **Bounded quarantine.** Quarantine and verify use the existing fixed
+  slots plus one small table of keys (at most the native queue capacity
+  of the context). If it is full, D3 stops admitting submissions
+  (`AGENT_BUSY`) and reports a degraded state.
+- **Pump status.** A contained case does not fail the pump (it returns
+  `AGENT_OK`/`AGENT_MORE`); only an uncontained one (table full) returns an
+  error. Today's one-shot error carries no information.
+- **No timers.** F8 is decided structurally (terminal poll after the
+  queue reads empty in the same pump), not by elapsed time. Because the
+  envelope is posted before the phase becomes visible **[source]**, this
+  cannot misjudge a record that is merely delayed; injection must confirm
+  it.
+
+**Context closure with residue (F8).** A slot whose record was lost can
+only be reclaimed by abandonment. Choices:
+
+- *R-2a (recommended):* `AgentCogClose` returns busy and keeps ownership,
+  as today; a new degraded state is visible; process exit lets v4
+  abandonment reclaim the native side **[source, untested]**. Retained:
+  one context, its model and sessions, until exit.
+- *R-2b:* replace the inference context in place (new context for new
+  work, the old one retained until exit). Restores service but retains a
+  second context, and a model pinned by it; memory cost large; not
+  recommended for constrained hardware.
+- *R-2c:* an inference-side remedy (an owner-initiated abandon or discard
+  vector) in aros-inference. Cleanest, but a sibling decision.
+
+### R-3 — degrade the whole component on any anomaly
+On the first anomaly D3 stops admitting, finishes all operations through
+polling (unknown where not provable), and requires close. Simpler than
+R-2, but one injected fault ends cognition for the process even when the
+fault was contained. Kept as the fallback for an overflowing quarantine.
+
+## 5. Observability and ABI
+
+R-2 needs counters (`stray`, `orphan`, `duplicate`, `verify`, `residue`)
+and a degraded flag.
+
+- Per operation, no ABI change: a D3-defined flag in the existing
+  `AgentCognitiveResult.native_flags` (for example "terminal recovered by
+  poll").
+- Per component: either an appended experimental vector
+  (`AgentCogAccounting`, ABI-compatible append, changes the vector table)
+  or nothing beyond a distinct error code at close. Recommendation: the
+  appended vector, since silent containment would hide faults.
+
+Existing vectors, structures and codes keep their meaning; the binary
+changes. Byte identity is replaced by: unchanged vector table prefix,
+D1/D2 objects byte-identical, and the full D3 and session regressions.
+
+## 6. Test plan
+
+Fault client on the fault stage, one boot per group, generation and SNN:
+
+1. Each of F1–F8 alone, with the expected row of the table in section 4
+   checked: acknowledgement calls (counted by the wrapper), D2 outcome and
+   quiescence, `AgentCogRead` status/effect/flags, counters, session run
+   state and flags, `AgentCogClose` result.
+2. Combinations: F3 after F4 on one operation; F5 with F8 (the misrouted
+   record's owner); F1 while the other binding streams; quarantine
+   overflow → degraded, refusals without effect.
+3. Ownership: after every case, close succeeds (except declared residue),
+   D2 accounting returns to zero charged and zero invalid replies, and the
+   wrapper confirms no acknowledgement of a key held by a live operation.
+4. Real-library controls: the A4.3 probe and the existing D3 modes
+   (generation, adaptive, held-gen, no-language, absent), the session
+   streaming client and the shared session scenarios.
+
+## 7. Decisions for the owner
+
+1. Adopt R-2 (with R-3 as overflow fallback) as the design to implement?
+2. Residue handling: R-2a now, and raise R-2c with aros-inference?
+3. Observability: appended `AgentCogAccounting` vector, or flags and codes only?
+4. Injection: I-a only, or also I-b?

@@ -303,8 +303,9 @@ reference image, a small inputs layer and the run's own upper layer
 
 Findings and limits:
 
-- **Residual of 224 bytes per exited child process; origin not
-  established.** On this image each exited child process leaves 224 bytes
+- **Residual of 224 bytes per exited child process; reproduces an
+  existing record; origin not established.** On this image each exited
+  child process leaves 224 bytes
   not returned to `AvailMem`. The controls show it is independent of
   agents.library and of the session layer, and independent of
   `NP_NotifyOnDeath`/`ChildWait`. All controls ran inside the same C
@@ -325,8 +326,16 @@ Findings and limits:
 
 ### Residual of 224 bytes per exited process
 
-Status: open observation, recorded 2026-12-13; no debugging effort or
-upstream report initiated (owner decision). It does not invalidate A4.2.
+Status: reproduction of an existing observation, recorded here 2026-12-13
+and corrected 2026-12-14; no debugging effort or upstream report initiated
+(owner decision). It does not invalidate A4.2.
+
+**Prior record.** The [aros-inference E1 implementation record](https://github.com/JJDSNT/aros-inference/blob/eba0774/AI_context/research/2026-12-07-e1-implementation.md) (`eba0774`, 2026-12-07), line 29, already states: "A separate DOS-only
+control with reaped child tasks observed 224 bytes per task, at the same
+scale as this whole-guest drift." That control was on an earlier AROS
+build; A4.2 reproduces the same figure on pair `37ec9a91d0`. A4.2 is
+therefore a reproduction, not a new finding. Neither record establishes
+the origin.
 
 Established: 224 bytes per exited child process, linear over 30
 repetitions, identical with a bare child that does no agents or session
@@ -335,14 +344,18 @@ session scenario without a child process. Not established: whether the
 bytes are retained by Exec/DOS process teardown, by the C runtime's
 per-task state, or by the test program itself.
 
-Historical search (2026-12-13), with no matching record found: all
+Historical search (2026-12-13), **which missed the prior record above**
+although that file is on every branch of aros-inference: all
 branches and remotes of aros-sdk, aros-matter, aros-inference, aros-mcp,
 aros-midihub, aros-pestinha, aros-agents, aros-modelhub, aros-kitt,
 aros-bluzing, aros-websockets and aros-sapience (terms: process
 exit/teardown, `CreateNewProc`, `ChildWait`, `ChildFree`,
 `NotifyOnDeath`, ETask, AvailMem residual/leak, "224 bytes"); agent
-memory files; upstream aros-development-team/AROS issues and PRs. Absence
-from this search does not establish that the residual is new.
+memory files; upstream aros-development-team/AROS issues and PRs. The
+second, all-branch search did not include the literal "224 bytes"; why
+the first, current-branch search did not return the line was not
+established. The record was found on 2026-12-14 while checking the
+208-byte residual below.
 
 Records in nearby areas, with no relationship confirmed:
 
@@ -395,6 +408,10 @@ file over a placeholder: no copy, no hard link), `--copy` and `--memory`.
 - The layer still uses only D2 vectors and builds against v2. The D3
   adapter is a five-line counter over `AgentCogRead` with a NULL
   destination, in the application ([cognitive.c](../tests/session/cognitive.c)).
+- Under review: the [streaming architecture
+  evaluation](se1-streaming-architecture-proposal.md) compares this
+  session-wide counter with alternatives and recommends a small typed
+  source table (2026-12-14).
 - Cost: 4 bytes per operation slot plus two pointers per session. A first
   design stored the counter in every slot (24 bytes each: 286,816 bytes at
   the ceilings); it was replaced before acceptance. Session allocation is
@@ -406,7 +423,7 @@ file over a placeholder: no copy, no hard link), `--copy` and `--memory`.
 | Acceptance 5, inference present | `se1cog`: SmolLM2 generation through a session run, read by an observer only when told by events: 16 pieces with token and byte parity to the accepted D3 stream; 16 output events, all before the operation's final event and `RUN_FINISHED`; first output 180–225 ticks of 200 Hz (D3 baseline 228). Observer cancel mid-stream: run cancelled, the one committed piece reported as output, applied effect, quiescence before release |
 | Acceptance 5, inference absent | All shared session scenarios (now eight, including streamed output) pass on agents.library v3 without inference.library, and with it present |
 | Host model | 8 scenarios under ASan/UBSan; 11 mutants rejected, four new: event on unchanged count, decrease accepted, session mutable from the counter, final count not read at quiescence |
-| Memory | Session with two D3 runs returns exactly after one warm-up generation outside the session; streamed-output scenario 0 bytes over 30 repetitions. Without the warm-up, 208 bytes stay allocated after the first generation in the process: outside the session layer, origin in D3/inference/backend first use not established |
+| Memory | Session with two D3 runs returns exactly after one warm-up generation outside the session; streamed-output scenario 0 bytes over 30 repetitions. Without the warm-up, 208 bytes stay allocated after the first generation in the process, outside the session layer. The [aros-inference E1 implementation record](https://github.com/JJDSNT/aros-inference/blob/eba0774/AI_context/research/2026-12-07-e1-implementation.md) (`eba0774`, 2026-12-07) records the same figure in a different setting: the production CLI's baseline free memory changed by 208 bytes between two runs *after* a warm-up, attributed there to the broader DOS workload. A relation is plausible, not established. Whether it is one-time or cumulative across processes was not measured; within one process, two further generations returned exactly |
 | Stack | Client peak unchanged (4,368 bytes); `AgentSessionPump` frame 160 bytes (was 144) |
 | ABI | agents.library v3 (production and fault) from `d94b3ff` and from this branch byte-identical; v2 unchanged (`edaef318…`) |
 | D3 regressions | integrated-absent, absent, probe, generation, adaptive, held-gen and no-language pass on the current pair with the D3-qualified v4 builds |
@@ -434,6 +451,14 @@ backend, [log](../AI_context/evidence/se1/a43/r1/se1r1probe.log)):
 | Totals | 5 requests, 5 records, none delivered twice |
 | Second acknowledgement | `INF_INVALID` |
 
+**Scope of this evidence.** The probe exercised legitimate edge cases of
+the inference.library contract on a direct client. It did not inject
+unexpected, duplicate, late or out-of-order records into D3; the R1
+branch of `agent_cognitive_pump` was never executed. The fault injection
+required by A3 is not done; see the [R1 fault containment
+proposal](se1-r1-fault-containment-proposal.md). Statements below about
+the R1 branch are derived from source, not observed.
+
 D3 source (`src/cognition.c`): a native handle is released only in
 `drain_terminal`, after its terminal record was consumed and
 acknowledged; `AgentCogUnbind` and `AgentCogClose` refuse while an
@@ -452,20 +477,41 @@ Defined handling, against the conditions set in A3:
   cancel does not change the reported status (D2 may already report the
   cancel outcome; D3 reports the native status and effect). No quarantine
   state is needed, and none is introduced.
-- *Contract violation (the R1 branch).* Today the record is dequeued and
-  not acknowledged, and the pump returns `AGENT_FAILED_UNKNOWN_EFFECT`
-  once. The native slot stays held, so `AgentCogClose` reports busy
-  indefinitely (the probe shows an unacknowledged record keeps the
-  context busy); an operation the record belonged to never quiesces, and
-  the session keeps its run closing and refuses close. Bounded (one
-  native slot, no memory growth) and visible, never silent.
-- *Bounds.* Fixed slots only.
+- *Contract violation (the R1 branch), derived from source, not
+  observed.* The record is dequeued and never acknowledged, and the pump
+  returns `AGENT_FAILED_UNKNOWN_EFFECT` once; the error does not say
+  which case occurred. (A) If the record matches no D3 operation, D3
+  operations continue, but one native slot stays held, so
+  `InfCloseContext` and `AgentCogClose` report busy indefinitely (the
+  probe shows an unacknowledged record keeps a context busy): the model
+  (roughly 120–250 MB at the D3 measurements), the inference context and
+  the module reference cannot be released while the application runs.
+  If the application exits, the v4 contract (E3 documentation, worker
+  abandonment in `src/async/context.c`) reclaims the context's records and
+  reaps the task's model and session handles, untested here; the
+  agents.library-side allocations (D2 context, D3 bridge, session) and the
+  ordinary module opens are not reclaimed. Per occurrence this does not
+  grow, but what it retains is the whole cognitive component, not one
+  slot. (B) If the record belonged to a live operation, that operation
+  never quiesces; its binding can neither submit nor unbind; the session
+  keeps its run closing and refuses release and close; D2 close is
+  expected to refuse as well. The application has no supported recovery.
+- *Bounds.* Fixed slots only; the retained resources are described above.
 
-**Decision: no D3 change** (no evidence of a reachable defect). Recorded
-for the owner, not implemented: acknowledging and counting an unmatched
-terminal record would turn a contract violation into one error return
-instead of a context that can never close (the probe shows acknowledging
-a released id is valid and reclaims the slot).
+**Status: open.** Source analysis and the contract probe found the R1
+branch unreachable while both libraries honour the contract; fault
+injection has not been done, and no D3 change is decided. An earlier
+version of this section proposed acknowledging and counting an unmatched
+record as turning the fault into "one error return". That is accurate
+only for case (A), and its ownership safety is untested: the probe
+acknowledged a handle the caller itself had released, whereas D3 cannot
+know whether an unmatched handle was released. It recovers nothing in
+case (B), and acknowledging a duplicate or non-terminal record could
+reply an envelope that belongs to a live request. Any real handling
+requires changing `src/cognition.c` (the queue is drained inside the
+library, and the inference context is private to D3), so it produces a
+new v3 binary. Options are in the
+[R1 fault containment proposal](se1-r1-fault-containment-proposal.md).
 
 ### Limits
 
