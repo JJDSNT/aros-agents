@@ -1,0 +1,68 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d4/stage/Libs/agents.library",
+      "bytes": 50976,
+      "sha256": "bfe730b7f46ed68ba9d3ab7e9c97f40dc1dffc6a921138b726e478562451f4ea"
+    },
+    "C/asynctest": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d4/stage/C/asynctest",
+      "bytes": 63928,
+      "sha256": "ef4a88c3c810ea1d1b36aa7319540db11a506985d40337196f22b4aefd09f722"
+    },
+    "C/d4test": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d4/stage/C/d4test",
+      "bytes": 112648,
+      "sha256": "353f75828d26818d9a29c53b0c9411d52a04f5fa6427577e4c861d80c1bcbd13"
+    }
+  },
+  "bound_read_only": {
+    "Libs/mcp.library": {
+      "source": "/home/jaime/aros-mcp/build/d4-integrated/stage/mcp.library",
+      "bytes": 226704,
+      "sha256": "7998738969b269c8656166ce488510efc441461e46fc34e252685263440d7d48"
+    },
+    "C/mcpserver-linked": {
+      "source": "/home/jaime/aros-mcp/build/d4-integrated/stage/mcpserver-linked",
+      "bytes": 129792,
+      "sha256": "d69d14289eb6f001779c836db0e2df7b2b7e61104610ccaba2e70ba9e5626380"
+    },
+    "Libs/inference.library": {
+      "source": "/home/jaime/aros-agents/.d3-work/v4-production/stage/Libs/inference.library",
+      "bytes": 10594384,
+      "sha256": "a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee"
+    },
+    "d3.model": {
+      "source": "/home/jaime/aros-inference/.e4-work/guest/e2-model.lif",
+      "bytes": 284,
+      "sha256": "82d4865553d400e32e4ad0411b322abf5d7360dc9a3642c98c819eef19c86d1f"
+    }
+  },
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "MakeDir SYS:out",
+    "Execute SYS:System/Network/AROSTCP/S/startnet",
+    "Wait 8",
+    "Copy C:mcpserver-linked RAM:async-peer",
+    "Copy C:mcpserver-linked RAM:async-stall",
+    "Run >SYS:out/async-peer.log RAM:async-peer PORT 8765 EXPOSE list_volumes TEST RUNMS 30000",
+    "Run >SYS:out/async-stall.log RAM:async-stall PORT 8767 EXPOSE test_sleep list_volumes TEST RUNMS 30000",
+    "Wait 2",
+    "C:asynctest >SYS:out/async.log",
+    "Echo >>SYS:out/async.log \"rc $RC\"",
+    "C:d4test >SYS:out/d4.log adaptive",
+    "Echo >>SYS:out/d4.log \"rc $RC\"",
+    "Status >ENV:pid COMMAND=RAM:async-peer",
+    "Break $pid C",
+    "Status >ENV:pid COMMAND=RAM:async-stall",
+    "Break $pid C",
+    "Wait 2",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}

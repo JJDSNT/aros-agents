@@ -1,0 +1,43 @@
+D3 hosted client
+METRIC eclock_hz=200
+R1 control state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS control without a script: one record accepted and acknowledged
+METRIC r1 script=0 heap_delta=8552416
+R1 stray state=0 reason=0 stray=1 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=2 refused=1 checks_failed=0
+PASS F1 stale generation in a live slot refused by key; the live record unaffected
+METRIC r1 script=1 heap_delta=224
+R1 duplicate state=0 reason=0 stray=0 orphan=0 duplicate=1 mismatched=0 recovered=0 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS F3 duplicate never acknowledged; operation finished once
+METRIC r1 script=2 heap_delta=240
+R1 phase state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=1 recovered=1 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS F4 non-terminal record refused; finished from the poll at the boundary, receipt returned
+METRIC r1 script=3 heap_delta=224
+R1 misroute state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=1 recovered=1 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=2 refused=0 checks_failed=0
+PASS F5 record under another live key refused; its owner recovered, the other finished normally
+METRIC r1 script=4 heap_delta=224
+R1 drop state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=1 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS F8 lost record: finished from the poll; the consumed receipt was returned, no residue
+METRIC r1 script=5 heap_delta=224
+R1 hold-residue state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=1 unconfirmed=0 residue=1 healed=0 untracked=0 pending=1/4 acknowledged=0 refused=1 checks_failed=0
+R1 hold-late state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=1 unconfirmed=0 residue=0 healed=1 untracked=0 pending=0/4 acknowledged=3 refused=1 checks_failed=0
+PASS F8 residue: retained without disabling, refused close kept ownership, late record healed it
+METRIC r1 script=6 heap_delta=224
+R1 orphan state=0 reason=0 stray=0 orphan=2 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=1 healed=0 untracked=0 pending=1/4 acknowledged=2 refused=1 checks_failed=0
+R1 orphan-late state=0 reason=0 stray=0 orphan=2 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=0 healed=1 untracked=0 pending=0/4 acknowledged=3 refused=1 checks_failed=0
+PASS F2 requests no operation tracks: released when terminal, quarantined while live, residue healed
+METRIC r1 script=8 heap_delta=224
+R1 vanish result: status=1 effect=3 flags=0x80000000
+R1 vanish state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=1 residue=0 healed=0 untracked=0 pending=1/4 acknowledged=0 refused=0 checks_failed=0
+R1 vanish-reconciled state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=1 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS unconfirmed request: effect unknown, key kept until a terminal poll, then released
+METRIC r1 script=9 heap_delta=224
+R1 drop state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=1 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS F8 lost record: finished from the poll; the consumed receipt was returned, no residue
+METRIC r1 script=5 heap_delta=224
+R1 control state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=1 refused=0 checks_failed=0
+PASS control without a script: one record accepted and acknowledged
+METRIC r1 script=0 heap_delta=224
+METRIC r1 direct-context heap_delta=224
+METRIC r1 direct-context heap_delta=224
+METRIC r1 direct-context heap_delta=224
+D3 COMPLETE

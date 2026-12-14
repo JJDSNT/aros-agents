@@ -33,7 +33,7 @@ if [ -n "${AGENTS_MCP_SDK:-}" ]; then
     }
     cp "$root/include/libraries/agents_mcp.h" "$sdk/libraries/"
     mcp_conf=$gen/agents-mcp.conf
-    sed -e 's/^version 3\.1$/version 4.0/' \
+    sed -e 's/^version 3\.1$/version 4.1/' \
         -e '/^##end cdef$/i #include <libraries/agents_mcp.h>' \
         -e '/^##end cfunctionlist$/,$d' "$conf" > "$mcp_conf"
     cat "$root/src/mcp-vectors.inc" >> "$mcp_conf"

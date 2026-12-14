@@ -9,6 +9,7 @@ Status: incubation. This register separates established project constraints from
 - Preserve independent projects and private embedded execution.
 - Meta-agent role confers no intrinsic privilege; deterministic enforcement independent of inference.
 - No claims of kernel isolation, measured footprint or implementation readiness.
+- API and ABI are not frozen (owner decision, 2026-12-14). Accepting a milestone means its functionality is implemented and qualified, not that its interfaces or vector offsets are permanent. Interfaces may change when architecturally justified; generated headers, SDKs and version information stay consistent; affected consumers, including those in sibling projects, are rebuilt and run against the new interfaces, coordinated with their owners; accepted functionality keeps regression coverage; historical pinned qualification sets stay intact as reproducible evidence. Applies until the owner explicitly freezes the API and ABI.
 
 ## Open hypotheses and closure criteria
 | Question | Alternatives | Evidence required |

@@ -1,0 +1,6 @@
+C:agentstest >SYS:out/d1.log
+Echo >>SYS:out/d1.log "rc $RC"
+C:d2test >SYS:out/d2.log --oracles
+Echo >>SYS:out/d2.log "rc $RC"
+C:d3test >SYS:out/d3.log adaptive
+Echo >>SYS:out/d3.log "rc $RC"

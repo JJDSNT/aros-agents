@@ -81,3 +81,35 @@ The v4 artifact SHA-256 is
 Keep the experimental profile restrictions. SMP, physical m68k, abrupt
 task removal, stack high-water, independent SDKs and secure non-loopback
 deployment are outside the qualified D4 profile. E5 in aros-inference is now the priority.
+
+## Post-acceptance interface change (SE1 R1, 2026-12-14)
+
+Under the owner's policy that the API and ABI are not frozen
+([decision register](research-decisions.md)), SE1 R1 appended
+`AgentCogAccounting` to the D3 table (offset 32). The MCP vectors therefore
+moved from 32–37 to 33–38, and the v4 build is now agents.library 4.1 (v3:
+3.1). The accepted pinned set above (`4e9bdb9`, v4 `554114248ce0…`, mcp.library
+`7998738969b2…`) is unchanged and remains reproducible evidence; it is not
+compatible with headers generated after this change.
+
+Affected consumers, rebuilt against the 4.1 headers and run on hosted x86_64
+with the `current` pair, inference.library v4 production, and the pinned
+mcp.library and linked MCP server from aros-mcp `b8e30b7` (bound read-only
+from aros-mcp's `build/d4-integrated/stage`, not modified):
+
+| Consumer | Source | Result |
+|---|---|---|
+| `asynctest` (`tests/d4/mcp_probe.c`) | aros-agents | `PASS: 0 failed`, rc 0 |
+| `d4test` (`tests/d3/client.c` with `AGENTS_D4_MCP`) | aros-agents | adaptive D3 → D2 → MCP round trip, inbound and post-send cancellation, D3 accounting without anomaly; rc 0 |
+| MCP servers (pinned) | aros-mcp | peer: accepted 2, done 2; stall: accepted 10, done 7, cancelled 3, `test_sleep` runs 3, timeouts 0, identical to the accepted run |
+| `e5overlap` (`tests/e5/overlap.c`) | aros-inference `cb054ee`, exported read-only | `E5 OVERLAP COMPLETE`, rc 0; `verify-logs.py`: rates and independent peer oracle pass (one invocation, one cancellation) |
+| Control without mcp.library | D1 `agentstest`, D2 `d2test --oracles`, D3 `d3test adaptive` | all complete, rc 0 |
+| R1 fault suites on the v4 fault build | aros-agents | temporal and generation suites pass |
+| Pestinha P3 (`tests/cognition/native.c`) | aros-pestinha `36c6bbb`, exported read-only | compiles with `-Wall -Wextra -Werror` against the 4.1 headers; uses D3 vectors only (offsets unchanged); runtime not run here (needs its private prepared data), left to its owner |
+
+Build notes: the pinned MCP headers need `-Wno-missing-field-initializers`
+(and `-Wno-pointer-sign`) under `-Wextra -Werror` for `d4test` and
+`asynctest`; this predates the change. The runs used aros-agents'
+`scripts/run-native.py --net`: an overlay guest with a tap link inside a
+private network namespace, no host interface or port. Evidence:
+[`AI_context/evidence/se1/d4-requal/`](../AI_context/evidence/se1/d4-requal/).

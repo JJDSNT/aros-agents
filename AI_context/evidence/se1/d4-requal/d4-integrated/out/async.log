@@ -1,0 +1,61 @@
+ok AgentsBase && McpLibBase && McpQuery(McpLibBase, MCPQ_REVISION) >= 7
+ok bit >= 0
+ok clock_open
+ok child && stalled
+ok ep
+ok AgentsBase->lib_Version >= 3
+ok AgentAsyncOpen(&limits, &ctx) == AGENT_OK
+ok provider
+ok bound
+ok AgentAsyncCreate(ctx, provider, &setup, 2, &agent) == AGENT_OK
+ok rc == AGENT_DENIED && id == 0 && !GetMsg(provider)
+ok !why
+ok session && McpEpSessionGen(session, &generation)
+ok McpProvSetWake(session, &generation, FindTask(NULL), wake)
+ok inbound && other
+ok McpAsyncSubmit(stalled, &sleep, &stalled_id) == MCPR_OK
+ok McpAsyncSubmit(inbound, &parent, &parent_id) == MCPR_OK
+ok loan && !strcmp(loan->tool->name, "parent")
+ok packet && packet->kind == AGENT_WORK && packet->id == id && packet->action.argument == action
+ok McpAsyncSubmit(child, &child_call, &child_id) == MCPR_OK
+ok McpAsyncSubmit(other, &independent, &other_id) == MCPR_OK
+ok second && !strcmp(second->tool->name, "independent")
+ok packet && packet->kind == AGENT_WORK && packet->id == id && packet->action.argument == action
+ok AgentAsyncSubmit(agent, &full, &id) == AGENT_FULL && !id
+ok AgentAsyncPump(ctx, 4) == AGENT_OK
+ok AgentAsyncRelease(ctx, id) == AGENT_OK
+ok finish_agent(ctx, other_work, 1)
+ok answer(second, "\"independent\"")
+ok result.id == child_id && result.outcome == MCPR_OK && result.effect == MCPF_DONE && result.text && strstr(result.text, "\"volumes\"")
+ok McpAsyncRelease(child, &result.id)
+ok result.id == other_id && result.outcome == MCPR_OK && result.text && strstr(result.text, "independent")
+ok McpAsyncRelease(other, &result.id)
+ok completed_child && completed_other && !McpAsyncTake(stalled, &result)
+ok AgentAsyncPump(ctx, 4) == AGENT_OK
+ok AgentAsyncRelease(ctx, id) == AGENT_OK
+ok finish_agent(ctx, parent_work, completed_child)
+ok answer(loan, completed_child ? "\"child answered\"" : "\"child failed\"")
+ok get(inbound, &result) && result.id == parent_id && result.outcome == MCPR_OK && result.text && strstr(result.text, "child answered")
+ok McpAsyncRelease(inbound, &result.id)
+composition ms 65
+ok McpAsyncSubmit(inbound, &parent, &parent_id) == MCPR_OK
+ok packet && packet->kind == AGENT_WORK && packet->id == id && packet->action.argument == action
+ok AgentAsyncCancel(ctx, id) == AGENT_OK
+ok cancel && cancel->kind == AGENT_CANCEL && cancel->id == id
+ok AgentAsyncPump(ctx, 4) == AGENT_OK
+ok AgentAsyncInspect(ctx, id, &cancelled) == AGENT_OK && cancelled.outcome == AGENT_CANCELLED && !cancelled.quiescent
+ok loan && McpAsyncCancel(inbound, &parent_id) && !McpAsyncCancel(inbound, &parent_id)
+ok get(inbound, &result) && result.id == parent_id && result.outcome == MCPR_CANCELLED && result.effect == MCPF_UNKNOWN && !result.text
+ok McpAsyncRelease(inbound, &result.id)
+ok AgentAsyncPump(ctx, 4) == AGENT_OK
+ok AgentAsyncInspect(ctx, id, &cancelled) == AGENT_OK && cancelled.outcome == AGENT_CANCELLED && cancelled.quiescent && cancelled.effect == AGENT_EFFECT_ABSENT
+ok AgentAsyncRelease(ctx, id) == AGENT_OK
+ok !McpAsyncTake(inbound, &result)
+ok AgentAsyncEnd(agent, TRUE) == AGENT_OK
+ok AgentAsyncBind(ctx, provider, 0) == AGENT_OK
+ok AgentAsyncClose(ctx) == AGENT_OK
+ok McpEpDispose(ep)
+ok McpQuery(McpLibBase, MCPQ_ASYNC) == 0
+ok FindTask(NULL)->tc_SigAlloc == allocated
+PASS: 0 failed
+rc 0

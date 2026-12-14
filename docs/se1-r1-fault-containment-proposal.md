@@ -406,10 +406,18 @@ envelope; the fault stage checks this (`checks_failed`).
   native ones: `AGENT_COG_FLAG_RECOVERED` (finished from a poll) and
   `AGENT_COG_FLAG_UNCONFIRMED` (library did not confirm; effect unknown).
 - Existing vectors, structures and codes keep their meaning; offsets 5 to
-  31 are identical to the pre-SE1 build. The v3 build is now version 3.1,
-  so a client can require the revision that has the new vector. **D4
-  consequence:** D4 appends its MCP vectors after the D3 table, so they
-  move by one offset; D4 is pending and not published.
+  31 are identical to the pre-SE1 build. The v3 build is now version 3.1.
+- **D4 (corrected 2026-12-14).** An earlier version of this section called
+  D4 pending and unpublished; that was wrong: D4 was accepted at
+  `4e9bdb9` and closed, and the closed inference E5 qualification uses its
+  MCP vectors. D4 appends its vectors after the D3 table, so they moved
+  from 32–37 to 33–38; the v4 build is now version 4.1. Under the
+  owner's policy that the API and ABI are not frozen
+  ([decision register](research-decisions.md)), this layout is kept as the
+  cleanest one: all D3 vectors stay contiguous and every optional
+  component appends after the table it extends, with no reserved slots.
+  Affected consumers were rebuilt and run
+  ([D4 qualification, post-acceptance](d4-qualification.md#post-acceptance-interface-change-se1-r1-2026-12-14)).
 - Cost (hosted x86_64, target compiler): bridge 1,592 bytes (was 1,408),
   operation 640 (was 632); pump frame 432 bytes (unchanged),
   `AgentCogAccounting` 128, `AgentCogClose` 48 (was 32).

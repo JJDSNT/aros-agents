@@ -1,0 +1,19 @@
+# D4/E5 consumer requalification after the SE1 R1 interface change (2026-12-14)
+pair: /home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image
+aros-agents: e824d56 + working tree of this commit
+aros-mcp source b8e30b7 (git archive, src/); pinned binaries bound from ~/aros-mcp/build/d4-integrated/stage:
+7998738969b269c8656166ce488510efc441461e46fc34e252685263440d7d48  /home/jaime/aros-mcp/build/d4-integrated/stage/mcp.library
+d69d14289eb6f001779c836db0e2df7b2b7e61104610ccaba2e70ba9e5626380  /home/jaime/aros-mcp/build/d4-integrated/stage/mcpserver-linked
+aros-inference tests/e5 at cb054ee (git archive); aros-pestinha tests/cognition/native.c at 36c6bbb (git show)
+
+bfe730b7f46ed68ba9d3ab7e9c97f40dc1dffc6a921138b726e478562451f4ea  d4/stage/Libs/agents.library
+354fb507024e495bb1a87a9f66be6c2fb46ac330776f53494f7eb77026c46223  d4/fault/Libs/agents.library
+353f75828d26818d9a29c53b0c9411d52a04f5fa6427577e4c861d80c1bcbd13  d4/stage/C/d4test
+ef4a88c3c810ea1d1b36aa7319540db11a506985d40337196f22b4aefd09f722  d4/stage/C/asynctest
+c0f8e457363b6bd9ea3c165ab6656e5727ca84264f771ff219ea561d14681af1  d4/stage/C/e5overlap
+9e187e2c2f9f564fd26f66748061e1e05034c36603b91005b410fe5e5ab00e56  pestinha-check/P3Test
+$VER: agents.library 4.1 (14.12.2026)
+agents.library
+
+# Vector offsets (generated defines)
+AgentCogRelease=31 AgentCogAccounting=32 AgentMcpOpen=33 AgentMcpPort=34 AgentMcpSignal=35 AgentMcpPump=36 AgentMcpClose=37 AgentMcpServe=38

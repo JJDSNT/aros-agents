@@ -15,6 +15,12 @@ the guest wrote) and guest-layers.json naming each lower layer.
 file (a model, a prebuilt module) read-only at GUEST by a bind mount over a
 placeholder, so it is neither copied nor hard-linked (POLICY 6.2, 6.3).
 --memory sets the guest RAM through a copy of AROSBootstrap.conf.
+--script FILE replaces the client commands with FILE's lines (clients are
+still staged in C:); logs the guest writes to SYS:out/ are kept, and each
+--expect LOG=TEXT must find TEXT in out/LOG.
+--net adds a private network namespace with a tap link (aros0,
+192.168.166.1/24, guest 192.168.166.2) and an AROSTCP interface line in the
+inputs layer, as aros-mcp's hosted runner does; no host interface or port.
 """
 import argparse
 import ctypes
@@ -40,8 +46,22 @@ def enter_namespace():
     os.environ[FLAG] = "1"
     unshare = shutil.which("unshare")
     sys.stdout.flush()
-    os.execv(unshare, [unshare, "--user", "--map-current-user", "--keep-caps", "--mount",
+    net = ["--net"] if "--net" in sys.argv else []
+    os.execv(unshare, [unshare, "--user", "--map-current-user", "--keep-caps", "--mount", *net,
                        "--propagation", "private", "--", sys.executable, "-I", *sys.argv])
+
+
+def network(image, inputs):
+    for command in (["ip", "tuntap", "add", "dev", "aros0", "mode", "tap"],
+                    ["ip", "addr", "add", "192.168.166.1/24", "dev", "aros0"],
+                    ["ip", "link", "set", "aros0", "up"], ["ip", "link", "set", "lo", "up"],
+                    ["ip", "route", "add", "224.0.0.0/4", "dev", "aros0"]):
+        subprocess.run(command, check=True)
+    name = "System/Network/AROSTCP/db/interfaces"
+    (inputs / name).parent.mkdir(parents=True, exist_ok=True)
+    (inputs / name).write_text((image / name).read_text() +
+                               "\neth0 DEV=DEVS:Networks/tap.device UNIT=0 IP=192.168.166.2 "
+                               "NETMASK=255.255.255.0 UP\n")
 
 
 def sha256(path):
@@ -91,6 +111,9 @@ def main():
     parser.add_argument("--copy", action="append", default=[])
     parser.add_argument("--bind", action="append", default=[])
     parser.add_argument("--memory", type=int)
+    parser.add_argument("--script", type=Path)
+    parser.add_argument("--expect", action="append", default=[])
+    parser.add_argument("--net", action="store_true")
     args = parser.parse_args()
     enter_namespace()
 
@@ -121,10 +144,22 @@ def main():
         conf = re.sub(r"^memory\s+.*\n", "", conf, flags=re.M)
         (inputs / "boot/linux").mkdir(parents=True, exist_ok=True)
         (inputs / "boot/linux/AROSBootstrap.conf").write_text(f"memory {args.memory}\n" + conf)
+    if args.net:
+        network(image, inputs)
     commands = ["FailAt 21", "C:Stack 131072"]
-    commands += [f"C:{client} >SYS:{client}.log{args.options}" for client in args.clients]
+    if args.script:
+        commands += ["MakeDir SYS:out"] + args.script.read_text().splitlines()
+    else:
+        commands += [f"C:{client} >SYS:{client}.log{args.options}" for client in args.clients]
     commands.append("C:Shutdown")
-    (inputs / "S/Startup-Sequence").write_text("\n".join(commands) + "\n")
+    sequence = "\n".join(commands) + "\n"
+    if args.net:
+        # Networking needs the image's own startup (assigns, ENV:, paths);
+        # run it without the Wanderer block, which needs a display.
+        own = (image / "S/Startup-Sequence").read_text()
+        own = own[:own.index('If EXISTS "WANDERER:Wanderer"')]
+        sequence = own + "\n" + sequence
+    (inputs / "S/Startup-Sequence").write_text(sequence)
 
     manifest = {
         "image": str(image),
@@ -170,6 +205,8 @@ def main():
             log = merged / f"{client}.log"
             if log.exists():
                 shutil.copy2(log, out / f"{client}.log")
+        if (merged / "out").is_dir():
+            shutil.copytree(merged / "out", out / "out")
     finally:
         for target in reversed(bound):
             libc.umount2(str(target).encode(), 0)
@@ -183,11 +220,16 @@ def main():
 
     if failure is None and CRASH.search(bootstrap.read_text(errors="replace")):
         failure = "guest fault"
-    for client in args.clients:
+    for client in [] if args.script else args.clients:
         log = out / f"{client}.log"
         body = log.read_text(errors="replace") if log.exists() else ""
         if failure is None and (not body.rstrip().endswith(args.marker) or "FAIL " in body):
             failure = f"{client} did not reach {args.marker}"
+    for name, _, text in (value.partition("=") for value in args.expect):
+        log = out / "out" / name
+        body = log.read_text(errors="replace") if log.exists() else ""
+        if failure is None and text.replace("\\n", "\n") not in body:
+            failure = f"out/{name} lacks {text!r}"
     if failure:
         print(f"FAIL {failure}; see {out}")
         return 1
