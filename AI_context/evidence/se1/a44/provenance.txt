@@ -1,0 +1,39 @@
+# SE1 A4.4 build and input provenance (2026-12-14)
+pair: /home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image
+compiler: x86_64-aros-gcc (GCC) 10.5.0
+aros-agents: de1bf1c + working tree of this commit
+inference SDK: aros-inference 814229f (MIT)
+
+# Bound read-only, not copied
+a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee  /home/jaime/aros-agents/.d3-work/v4-production/stage/Libs/inference.library
+4742b1dcd14940cc2230a6e50f265aeb87c469759e303a937df2b8eb498ed11d  /home/jaime/aros-agents/.d3-work/v4-no-language/stage/Libs/inference.library
+8030f04528538d47bda434f6f0bdf3952c40a58123e4d5e755332f23731a8684  /home/jaime/aros-inference/.e4-work/smollm2-q4_k_m.gguf
+82d4865553d400e32e4ad0411b322abf5d7360dc9a3642c98c819eef19c86d1f  /home/jaime/aros-inference/.e4-work/guest/e2-model.lif
+7998738969b269c8656166ce488510efc441461e46fc34e252685263440d7d48  /home/jaime/aros-mcp/build/d4-integrated/stage/mcp.library
+d69d14289eb6f001779c836db0e2df7b2b7e61104610ccaba2e70ba9e5626380  /home/jaime/aros-mcp/build/d4-integrated/stage/mcpserver-linked
+
+# Agents-owned synthetic LIF (tests/d3/make_wide_lif.py; format per aros-inference 814229f docs/build-e2.md)
+d3beee2ead5aa1e13387fb4845a07eaf4a052626cffef37ad24d30d917252291  wide30x55.lif
+01ccd032bdee07cb63677c4de4c421313786b4fc45a206d721c7ff6702678f59  wide64.lif
+38104aab126fbeb4b99584a4575f612a976407eaab96b64c584776a5c94a0eb0  wide65.lif
+
+# Libraries and clients
+18a34e0b3a782a38963e239b263512543dd0dd746d43c2ac2eb24f0db9f3c60a  se1/stage/Libs/agents.library
+430f39b86cd018ebbfcb2eec49b850ba899d213210769a1c069b2ad3bccc7000  se1/fault/Libs/agents.library
+f6d5022edfb4d699afc53a410a223dae8e21e7ce634e4409143c7bcca3b6f236  a44/stage/Libs/agents.library
+862f018863654fba397ed86a68ef9f3a048aaf0bf0400a4d4421ff4279354df8  a44/fault/Libs/agents.library
+e33261ccc05f7467e4d555dae7dc41554367d08ffd671c04a12b79f54b9d4382  d4a44/stage/Libs/agents.library
+9740d045ebf098a82f83affa6bf39d7376bf8461a14aeaa70dbbdf1c6f9e03bd  d4a44/fault/Libs/agents.library
+7b8552df5cc6e7bbbea8d7adc275f11738788f17cc6bc9ced1b8b0bbbefb7f39  a44/stage/C/d3store
+2139b51bf440d28db5fbf1d8970c69afd2be17aa2d6d9b521dc88dc42411e97a  a44/stage/C/se1multi
+11957dc4b793f9ab6dd6cf6f6c4b82bb3f0ca9222992b7c391b5b9de9fcb496b  a44/stage/C/d3test
+e8593f8fe40d335a77e263c25ac98e0a98dd717d74132588495be16380444c46  a44/stage/C/se1test
+d15a1794d814b73ee876397c51bb68156febbf7dc1a0d9d254780c3d455a81d6  a44/stage/C/se1cog
+f746b3171da488b5c64b9201918af82fe7e7ed87420794fb196ebbe773468671  d4a44/stage/C/d4test
+5ac81b8eaea192c81bf0bc7f5dd89737c706d2e3543e0c973f67db20e0af06e6  d4a44/stage/C/asynctest
+$VER: agents.library 2.1 (14.12.2026)
+$VER: agents.library 3.2 (14.12.2026)
+$VER: agents.library 4.2 (14.12.2026)
+
+# Vector offsets (generated defines, v4)
+AgentCreate=5 AgentStep=6 AgentStop=7 AgentDestroy=8 AgentAsyncOpen=9 AgentAsyncClose=10 AgentAsyncBind=11 AgentAsyncCreate=12 AgentAsyncEnd=13 AgentAsyncSubmit=14 AgentAsyncCancel=15 AgentAsyncInspect=16 AgentAsyncRelease=17 AgentAsyncPump=18 AgentAsyncSignal=19 AgentAsyncAccounting=20 AgentAsyncSubscribe=21 AgentAsyncEvents=22 AgentAsyncResync=23 AgentAsyncUnsubscribe=24 AgentCogOpen=25 AgentCogClose=26 AgentCogBind=27 AgentCogUnbind=28 AgentCogSubmit=29 AgentCogRead=30 AgentCogRelease=31 AgentCogAccounting=32 AgentCogSize=33 AgentCogConsume=34 AgentMcpOpen=35 AgentMcpPort=36 AgentMcpSignal=37 AgentMcpPump=38 AgentMcpClose=39 AgentMcpServe=40

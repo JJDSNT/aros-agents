@@ -1,0 +1,9 @@
+D3 storage client (SE1 A4.4)
+LIBRARY agents.library 3.2
+SIZE generation small slots=1 per_slot=528 total=1496 fixed=968
+SIZE generation default slots=2 per_slot=2112 total=5576 fixed=1352
+SIZE generation long-stream slots=2 per_slot=7488 total=16328 fixed=1352
+SIZE generation ceiling slots=8 per_slot=1901568 total=16264520 fixed=1051976
+SIZE temporal 30x55 default=2456 1x3=1160
+PASS profile ceilings at and above each edge, budgets, temporal widths, sizing table
+D3 STORAGE COMPLETE

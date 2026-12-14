@@ -1,0 +1,7 @@
+D3 storage client (SE1 A4.4)
+LIBRARY agents.library 3.2
+WIDE SYS:wide30x55.lif in=30 out=55 reserved=2456 native=270400 rate_sum=2609.6541548727305
+WIDE SYS:wide64.lif in=64 out=64 reserved=3144 native=270416 rate_sum=4579.4731672054641
+WIDE SYS:wide65.lif in=65 out=65 reserved=3176 native=270432 rate_sum=4698.1461754166767
+PASS variable widths 30x55, 64x64 (default ceiling) and 65x65 (raised ceiling, refused by default): rates identical to the direct native control, reservation equals the sizing query
+D3 STORAGE COMPLETE

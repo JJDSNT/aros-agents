@@ -1,0 +1,47 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/a44/stage/Libs/agents.library",
+      "bytes": 50120,
+      "sha256": "f6d5022edfb4d699afc53a410a223dae8e21e7ce634e4409143c7bcca3b6f236"
+    },
+    "C/d3store": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/a44/stage/C/d3store",
+      "bytes": 82384,
+      "sha256": "7b8552df5cc6e7bbbea8d7adc275f11738788f17cc6bc9ced1b8b0bbbefb7f39"
+    }
+  },
+  "bound_read_only": {
+    "Libs/inference.library": {
+      "source": "/home/jaime/aros-agents/.d3-work/v4-production/stage/Libs/inference.library",
+      "bytes": 10594384,
+      "sha256": "a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee"
+    },
+    "wide30x55.lif": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/models/wide30x55.lif",
+      "bytes": 4468,
+      "sha256": "d3beee2ead5aa1e13387fb4845a07eaf4a052626cffef37ad24d30d917252291"
+    },
+    "wide64.lif": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/models/wide64.lif",
+      "bytes": 6232,
+      "sha256": "01ccd032bdee07cb63677c4de4c421313786b4fc45a206d721c7ff6702678f59"
+    },
+    "wide65.lif": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/models/wide65.lif",
+      "bytes": 6328,
+      "sha256": "38104aab126fbeb4b99584a4575f612a976407eaab96b64c584776a5c94a0eb0"
+    }
+  },
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "C:d3store >SYS:d3store.log wide",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}

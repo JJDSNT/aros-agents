@@ -1,0 +1,17 @@
+D3 storage client (SE1 A4.4)
+LIBRARY agents.library 3.2
+REFERENCE direct tokens=128 bytes=700
+STREAM hold-128-through-16 tokens=128 window=16/1024 pauses=7 max_pieces=16 max_bytes=95 pumps=144
+PASS 128-token stream through a 16-piece HOLD window: byte and token parity with the direct control, producer paused and resumed by consumption
+STREAM window tokens=128 retained=8 evicted=120
+PASS WINDOW retention: producer never paused, oldest pieces evicted and LOST, newest retained with parity
+STREAM bytes-bound-32 tokens=48 window=64/32 pauses=8 max_pieces=7 max_bytes=31 pumps=66
+STREAM pieces-bound-3 tokens=48 window=3/1024 pauses=15 max_pieces=3 max_bytes=23 pumps=80
+PASS wraparound under the byte limit and under the piece limit with parity
+CAPACITY oversize piece=6 bytes>4 stored=0 discarded=1 status=7
+PASS capacity: a piece over piece_bytes cancels the operation, is discarded and counted, earlier pieces stay readable; small caller buffers refused
+PASS cancel while a HOLD window is full: peer progressed, pending piece discarded and counted, retained pieces readable, cancelled after quiescence
+SIZE measured default=5576 large=159304 open_delta=123576128/123730240 measured_difference=154112 expected=153728 native_informational=123570240/123570240
+SIZE allocator rounding bound=4224 deviation=384
+PASS sizing: query equals reservation; measured profile difference equals the computed one within allocator rounding; budget refused before loading
+D3 STORAGE COMPLETE

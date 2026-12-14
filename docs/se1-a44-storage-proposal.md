@@ -1,11 +1,9 @@
 # SE1 A4.4 — Output storage, read positions and resource management (proposal)
 
 Status: architecture and decisions 1–6 approved by the owner on
-2026-12-14 with the refinements in section 6; the contract details in
-section 7 are presented for confirmation before implementation. Nothing
-here is implemented. A4.3 is accepted and closed; A4.4 was authorized on
-2026-12-14 with this proposal and its qualification criteria to be
-presented first.
+2026-12-14 with the refinements in section 6; the section 7 contract
+details were approved on 2026-12-14. Implemented and qualified on hosted
+x86_64 (section 8), for owner review. A4.3 is accepted and closed.
 Scope: the P3 and L1 findings ([foundation audit](se1-foundation-audit.md#l1--d3-generation-bounds-are-demonstration-sized),
 [Pestinha P3 follow-up](d3-pestinha-follow-up.md)), reviewed against the
 current implementation, including the A4.3 typed source table, and the
@@ -483,3 +481,103 @@ is to be qualified.
   one D2 context and one session, independent pause and cancellation, a
   disable of one with the other unaffected, and the ceiling refused at
   its edge.
+
+## 8. Implementation and qualification (2026-12-14)
+
+Evidence classes as above, plus **[measured]** for the runs below (pair
+`2026-12-12-37ec9a91d0-image`, inference.library v4 production bound
+read-only, SmolLM2 Q4_K_M GGUF and the E2 synthetic LIF bound, overlay
+guests). Raw logs and provenance:
+[`AI_context/evidence/se1/a44/`](../AI_context/evidence/se1/a44/).
+
+### 8.1 Interface changes (agents.library 2.1, 3.2, 4.2)
+
+The API and ABI are not frozen; these changes are documented here and in
+the headers, and every Agents-owned consumer was rebuilt.
+
+| Change | Where |
+|---|---|
+| `AgentCogSize(shape, limits, &bytes)` (offset 33) and `AgentCogConsume(cognition, id, sequence)` (offset 34) appended to the D3 table; MCP vectors move from 33–38 to 35–40 | `src/cognitive-vectors.inc` |
+| `struct AgentCognitiveLimits` (slots, prompt, fragments, window bytes and pieces, piece bytes, vector elements, budget, flags), passed by `AgentCognitiveModel.limits` (NULL: defaults); `struct AgentCognitiveShape`; `AGENT_COG_CAPACITY`; `AGENT_COG_FLAG_CAPACITY`; `AGENT_COG_READ_BYTES` | `agents_cognitive.h` |
+| `AgentCognitiveRequest.retention` (`AGENT_COG_HOLD`, default, or `AGENT_COG_WINDOW`); `tokens` has no Agents ceiling (the provider's applies) | `agents_cognitive.h` |
+| `AgentCognitiveResult`: origins become caller storage (`origins`, `origin_capacity`, `origin_count`); new `first_sequence`, `discarded`, `evicted`, `paused` | `agents_cognitive.h` |
+| `AgentCognitiveAccounting`: `reserved`, `native` (informational), widths, `oversize`, `discarded`, `evicted`, `paused`, effective `limits` | `agents_cognitive.h` |
+| `AgentAsyncLimits.cognitive` (0 means 1, at most 8; must be 0 without D3). A cognitive open beyond the limit returns `AGENT_FULL` (was `AGENT_BUSY` for a second bridge). Close returns `AGENT_BUSY` while any is attached | `agents_async.h` (v2 is now 2.1) |
+| Session: `AgentSessionLimits.cursors` (0–16), `AGENT_RIGHT_HOLD_OUTPUT`, `AgentSessionSourceConsumer`, `AgentSessionHold`/`Unhold`, `AgentSessionAck`, `AgentSessionRevoke`; `AgentOperationInfo.released` and `holders` | `agents_session.h` (layer on public vectors) |
+
+Internal: one reservation per cognitive context, carved into the bridge,
+per-slot storage (prompt, origins, piece index and circular window for
+generation; input and result vectors for temporal), the operation table
+and one staging buffer. `src/cognitive_window.h` replaces
+`src/cognitive_piece.h`. The fault-stage first-piece hold used by
+`held-gen` is now selected explicitly by binding flag 10 instead of
+applying implicitly to the first binding.
+
+### 8.2 Refinement of 7.2 found during implementation
+
+- **[source]** Since `InfGetPartial` refuses a capacity smaller than the
+  pending partial and only an acknowledgement clears it, a staging buffer
+  of `piece_bytes` cannot read, and so cannot acknowledge, a partial
+  between `piece_bytes` and the provider's maximum. With a small
+  `piece_bytes` the request would stay paused until close.
+- **[implemented]** The staging buffer is `max(piece_bytes,
+  AGENT_COG_READ_BYTES)`, with `AGENT_COG_READ_BYTES` = 256 taken from
+  the provider's source (`INF_PARTIAL_BYTES`, internal, not a public
+  contract). A piece above `piece_bytes` but within the staging buffer is
+  read, acknowledged and discarded: the operation is cancelled with
+  `AGENT_COG_FLAG_CAPACITY`, `oversize` and `discarded` count it, and
+  earlier pieces stay readable. Nothing is truncated. A piece above the
+  staging buffer is unreadable: the operation is cancelled and the
+  native request stays retained until close, which R1's busy-close
+  disable contains. That path is defensive: it cannot be reached with v4
+  and is not tested.
+- `piece_bytes` 0 means 256, or `window_bytes` when that is smaller, so a
+  small window is valid without setting it.
+
+### 8.3 Results
+
+| Criterion | Result |
+|---|---|
+| Window unit and fuzz (`d3store ring`) | wraparound copy, byte and piece limits, FIFO reuse; 200,000 seeded operations against a reference model, 11,258 wrapped writes, 65,576 byte-bound and 2,639 piece-bound refusals **[measured]** |
+| Profile validation and sizing (`d3store limits`) | every ceiling accepted at its edge and refused above; `piece_bytes > window_bytes` refused; budget one byte short returns `AGENT_COG_CAPACITY` with the size; temporal widths 0 and above `vector_elements` refused; temporal size difference equals the formula |
+| 128-token stream through a 16-piece HOLD window | 128 tokens, 700 bytes, token and byte parity with a direct inference.library control; 7 pauses, retained at most 16 pieces and 95 bytes **[measured]** |
+| WINDOW retention, 8 pieces | producer never paused; 120 evicted, reads below the floor return `AGENT_LOST`, newest 8 identical to the control |
+| Wraparound under each limit (48 tokens) | byte-bound (32 bytes, 64 pieces): 8 pauses, at most 31 bytes; piece-bound (1,024 bytes, 3 pieces): 15 pauses, at most 3 pieces; parity |
+| Oversize piece (`piece_bytes` 4) | first piece of 6 bytes: operation cancelled with the capacity flag, `discarded` 1, `oversize` 1, nothing stored or truncated |
+| Cancel while a HOLD window is full (4 pieces) | peer binding completed while paused; caller buffer smaller than a piece refused; cancellation: `last_sequence` 5, 4 readable with parity, `discarded` 1, D2 outcome cancelled after quiescence, `paused` back to 0 |
+| Reservation and sizing | `accounting.reserved` equals `AgentCogSize` for every profile and width tested. Default generation profile: 5,576 bytes (2 slots × 2,112 + 1,352); measured free-memory difference between two profiles 154,112 against 153,728 computed; the 384-byte excess equals the allocator's size-class rounding of both blocks (AROS `rom/kernel/tlsf.c`, 32 classes per power of two; an earlier run measured 154,128), excluded by definition; a budget refusal happens before loading and moves no memory |
+| Rollback (fault stage) | failed reservation: 0 bytes; failure after every resource existed: 224 bytes, equal to a successful open and close (one inference-context worker process); a second language model is refused `AGENT_BUSY` by the provider without effect; ceiling `AGENT_FULL` |
+| Variable widths (`d3store wide`, Agents-owned synthetic LIF) | 30×55, 64×64 (default ceiling) and 65×65 (refused by default, accepted with `vector_elements` 65): rates byte-identical to a direct native control after three advances; reservation equals the sizing query (2,456, 3,144 and 3,176 bytes) |
+| Two models in one session (`se1multi`) | generation (HOLD, 4 pieces) paused while the temporal context completed three operations and a WINDOW generation on the same context finished; a holder bounded release, revocation resumed it, owner acknowledgements finished it with parity; cancelling generation left the temporal operation in the same run to finish; generation closed while temporal kept working |
+| Fault containment, two contexts (`se1multi fault`) | R1 table exhaustion disabled the generation context (one transition); the temporal context stayed normal and kept finishing work |
+| Memory, two contexts | after both close, free memory returns to the warmed baseline less exactly the control cycle's residual (464 bytes stage, 448 fault stage; two inference-context worker processes); Agents reservation 6,128 bytes (stage; 7,376 fault stage, which adds fault structures) |
+| Stack | `agent_cognitive_pump` frame 432 → 208 bytes (staging moved into the reservation); `AgentCogOpen` 416, `AgentCogRead` 48, `AgentCogConsume` 64, session `advance` 48, `AgentSessionAck` 80 |
+| Regressions | 34 native runs pass: v2 D1 production/fault, D2 production/fault/oracles/consolidation/stall/module, session; v3 the A4.4 suites, D3 integrated-absent/generation/adaptive/held-gen/no-language/probe/absent, R1 temporal and generation, session streaming, session with and without inference.library, R1 probe; v4 D4 `asynctest` and `d4test` with the pinned MCP (servers: peer accepted 2 done 2; stall accepted 10 done 7 cancelled 3, `test_sleep` runs 3, as accepted), D1/D2/D3 without mcp.library, R1 suites and D3 generation |
+| Host model | `check-session-host.sh` (ASan/UBSan) including a retention scenario; six new mutants rejected; D1 and D2 host checks pass |
+
+### 8.4 Observations
+
+- **[source, measured]** inference.library v4 loads one language model
+  at a time (`src/language/llama.cpp`, `inf_llama_load` returns
+  `INF_BUSY`). Two generation contexts with different language models
+  cannot be open at once on v4; Agents reports it as `AGENT_BUSY` and
+  does not embed the limit. Two models of different modalities (GGUF and
+  LIF) qualify.
+- **[source]** Each binding is a D2 member with one operation credit, so
+  a binding holds at most one unreleased operation; applications use
+  more bindings (`slots`) for concurrency.
+- **[measured]** 224 bytes per open/close cycle of a cognitive context
+  match the established residual per exited process: inference.library
+  starts a worker process per context (`src/async/worker.c`). Not an
+  Agents allocation.
+
+### 8.5 Not done
+
+- No model discovery or routing, persistence, new inference.library
+  capability or multimodal orchestration; inference.library limits
+  unchanged.
+- The unreadable path (piece above the staging buffer) is not reachable
+  with v4 and untested.
+- 32-bit, big-endian, m68k, constrained hardware and SMP remain open.
+- Downstream consumers (aros-inference E5, Pestinha) were not rebuilt or
+  run; they adapt in their own cycles.

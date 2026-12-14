@@ -1,0 +1,53 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d4a44/stage/Libs/agents.library",
+      "bytes": 55864,
+      "sha256": "e33261ccc05f7467e4d555dae7dc41554367d08ffd671c04a12b79f54b9d4382"
+    },
+    "C/agentstest": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d4a44/stage/C/agentstest",
+      "bytes": 53352,
+      "sha256": "ca03b154867219e49805e77740e23c7b836c2793710e03eaa7eca3217d78e8db"
+    },
+    "C/d3test": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/d4a44/stage/C/d3test",
+      "bytes": 101664,
+      "sha256": "80ea0b76b5fe86a0c0451c52804ac38fe679f7522a1718038126170182e52b6a"
+    },
+    "C/d2test": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/se1/stage/C/d2test",
+      "bytes": 77632,
+      "sha256": "9158138b786acd7628b8ddf11f59769563e837a6d813dc538686c246ebc39268"
+    }
+  },
+  "bound_read_only": {
+    "Libs/inference.library": {
+      "source": "/home/jaime/aros-agents/.d3-work/v4-production/stage/Libs/inference.library",
+      "bytes": 10594384,
+      "sha256": "a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee"
+    },
+    "d3.model": {
+      "source": "/home/jaime/aros-inference/.e4-work/guest/e2-model.lif",
+      "bytes": 284,
+      "sha256": "82d4865553d400e32e4ad0411b322abf5d7360dc9a3642c98c819eef19c86d1f"
+    }
+  },
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "MakeDir SYS:out",
+    "C:agentstest >SYS:out/d1.log",
+    "Echo >>SYS:out/d1.log \"rc $RC\"",
+    "C:d2test >SYS:out/d2.log --oracles",
+    "Echo >>SYS:out/d2.log \"rc $RC\"",
+    "C:d3test >SYS:out/d3.log adaptive",
+    "Echo >>SYS:out/d3.log \"rc $RC\"",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}

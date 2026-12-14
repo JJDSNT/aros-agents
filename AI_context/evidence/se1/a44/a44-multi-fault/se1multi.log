@@ -1,0 +1,11 @@
+SE1 A4.4 two cognitive contexts in one session
+LIBRARY agents.library 3.2
+PASS cognitive contexts per D2 context: default one, ceiling eight, refusal without effect
+MEMORY control open/use/close cycle of both contexts: delta 448 bytes
+MEMORY two contexts: generation reserved=4760 native=123570256; temporal reserved=2616 native=270400; agents reserved total=7376; free memory consumed by both opens=123850608
+PASS one run, two models: HOLD backpressure in the generation context while the temporal context and a WINDOW stream progressed; holder and owner bounded release; revocation resumed; byte and token parity
+PASS cancellation in the generation context; the temporal operation in the same run finished
+PASS fault containment: generation context disabled by R1 quarantine exhaustion; the temporal context stayed normal and kept finishing work
+MEMORY after both contexts closed: delta 448 bytes from the warmed baseline, control 448
+PASS independent reclamation: generation closed while temporal kept working; memory returned to the warmed baseline less exactly the control cycle's residual
+SE1 MULTI COMPLETE

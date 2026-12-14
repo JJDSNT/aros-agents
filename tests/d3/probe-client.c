@@ -62,7 +62,7 @@ static int deterministic(void)
         .capability_context = &actual};
     struct Agent *agent;
     struct AgentAsync *context;
-    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0, 0};
     CHECK(AgentCreate(&config, &agent) == AGENT_OK);
     CHECK(AgentStep(agent, &((struct AgentObservation){1, 7})) == AGENT_APPLIED && actual == 7);
     CHECK(AgentStep(agent, &((struct AgentObservation){1, 8})) == AGENT_INVALID && actual == 7);

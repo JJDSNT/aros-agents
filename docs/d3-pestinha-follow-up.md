@@ -1,6 +1,11 @@
 # D3 follow-up from Pestinha P3
 
-Status: research and implementation proposal for review. Source baseline
+Status: resolved in Agents by SE1 A4.4 (2026-12-14): temporal widths
+are configurable up to `vector_elements` (default 64, ceiling 4096) and
+an Agents-owned synthetic 30×55 model qualifies against a direct native
+control ([A4.4 record](se1-a44-storage-proposal.md#8-implementation-and-qualification-2026-12-14)).
+Pestinha adapts in its own cycle. Original status: research and
+implementation proposal for review. Source baseline
 is the accepted 4e9bdb9 D3/D4 implementation. The Pestinha graph opens
 through inference.library with 30 FP64 inputs and 55 FP64 outputs.
 AgentCogOpen returns AGENT_COG_UNSUPPORTED on that same model. An

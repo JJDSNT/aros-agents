@@ -5,7 +5,7 @@
 #include <libraries/agents_async.h>
 #include "agent_private.h"
 
-enum { MAX_OPERATIONS = 256, MAX_MEMBERS = 64, MAX_EVENT_DEPTH = 256 };
+enum { MAX_OPERATIONS = 256, MAX_MEMBERS = 64, MAX_EVENT_DEPTH = 256, MAX_COGNITIVE = 8 };
 enum { EVENTS = AGENT_OBSERVATION_EVENT | AGENT_ADMISSION_EVENT |
                 AGENT_TERMINAL_EVENT | AGENT_QUIESCENT_EVENT };
 
@@ -58,7 +58,8 @@ struct AgentAsync {
     struct Endpoint *endpoints;
     struct AgentSubscription *subscriptions;
 #ifdef AGENTS_COGNITION
-    struct AgentCognitive *cognition;
+    struct AgentCognitive *cognition[MAX_COGNITIVE];
+    ULONG cognitive;
 #endif
     struct AgentAsyncLimits limits;
     ULONG last_id;
@@ -102,6 +103,12 @@ LONG AgentAsyncOpen(const struct AgentAsyncLimits *limits, struct AgentAsync **r
         limits->subscriptions > MAX_MEMBERS || limits->event_depth > MAX_EVENT_DEPTH ||
         (limits->subscriptions && !limits->event_depth))
         return AGENT_INVALID;
+#ifdef AGENTS_COGNITION
+    if (limits->cognitive > MAX_COGNITIVE)
+#else
+    if (limits->cognitive)
+#endif
+        return AGENT_INVALID;
 #ifdef AGENTS_TEST_ALLOCATOR
     if (limits->flags == 1)
         return AGENT_NO_MEMORY;
@@ -138,7 +145,7 @@ LONG AgentAsyncClose(struct AgentAsync *context)
     if (context->agents || context->endpoint_count || context->subscription_count)
         return AGENT_BUSY;
 #ifdef AGENTS_COGNITION
-    if (context->cognition)
+    if (context->cognitive)
         return AGENT_BUSY;
 #endif
     DeleteMsgPort(context->reply);
@@ -453,7 +460,14 @@ LONG AgentAsyncPump(struct AgentAsync *context, ULONG budget)
     if (!budget || budget > 2 * MAX_OPERATIONS)
         return AGENT_INVALID;
 #ifdef AGENTS_COGNITION
-    LONG cognitive = context->cognition ? agent_cognitive_pump(context->cognition) : AGENT_OK;
+    /* Every cognitive context is pumped: one that reports a failure does
+     * not stop the others. The first failure is returned, then MORE. */
+    LONG cognitive = AGENT_OK;
+    for (ULONG i = 0; i < context->cognitive; ++i) {
+        LONG one = agent_cognitive_pump(context->cognition[i]);
+        if (one != AGENT_OK && (cognitive == AGENT_OK || cognitive == AGENT_MORE))
+            cognitive = one;
+    }
 #endif
     while (budget--) {
         struct Message *message = GetMsg(context->reply);
@@ -479,8 +493,8 @@ ULONG AgentAsyncSignal(struct AgentAsync *context)
         return 0;
     ULONG signal = 1UL << context->reply->mp_SigBit;
 #ifdef AGENTS_COGNITION
-    if (context->cognition)
-        signal |= agent_cognitive_signal(context->cognition);
+    for (ULONG i = 0; i < context->cognitive; ++i)
+        signal |= agent_cognitive_signal(context->cognition[i]);
 #endif
     return signal;
 }
@@ -496,10 +510,22 @@ LONG agent_async_attach_cognition(struct AgentAsync *context, struct AgentCognit
     LONG status = context_entry(context);
     if (status != AGENT_OK)
         return status;
-    if (cognition && context->cognition)
-        return AGENT_BUSY;
-    context->cognition = cognition;
+    const ULONG limit = context->limits.cognitive ? context->limits.cognitive : 1;
+    if (context->cognitive == limit)
+        return AGENT_FULL;
+    context->cognition[context->cognitive++] = cognition;
     return AGENT_OK;
+}
+
+void agent_async_detach_cognition(struct AgentAsync *context, struct AgentCognitive *cognition)
+{
+    for (ULONG i = 0; i < context->cognitive; ++i) {
+        if (context->cognition[i] == cognition) {
+            context->cognition[i] = context->cognition[--context->cognitive];
+            context->cognition[context->cognitive] = NULL;
+            return;
+        }
+    }
 }
 #endif
 

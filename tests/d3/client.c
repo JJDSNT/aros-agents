@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "cognitive_piece.h"
+#include "cognitive_window.h"
 
 #define CHECK(expr) do { if (!(expr)) { printf("FAIL line %d: %s\n", __LINE__, #expr); \
     fflush(stdout); return 20; } } while (0)
@@ -125,7 +125,7 @@ static int effect_cycle(LONG interpreted)
 
 static int absent(void)
 {
-    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0, 0};
     struct AgentAsync *agents;
     CHECK(!listed((CONST_STRPTR)"inference.library"));
     CHECK(AgentAsyncOpen(&limits, &agents) == AGENT_OK);
@@ -134,17 +134,24 @@ static int absent(void)
     CHECK(AgentCogOpen(agents, &model, &cog) == AGENT_COG_UNAVAILABLE && !cog);
     CHECK(!effect_cycle(1));
     CHECK(AgentAsyncClose(agents) == AGENT_OK && !listed((CONST_STRPTR)"inference.library"));
-    struct CogPiece retained[2];
-    ULONG count = 0;
-    const struct CogPiece first = {.info = {INF_PARTIAL_UTF8_BYTES, 1, 2, 10}, .bytes = {0xe2, 0x82}};
-    const struct CogPiece second = {.info = {INF_PARTIAL_UTF8_BYTES, 2, 1, 11}, .bytes = {0xac}};
-    CHECK(cog_copy_piece(retained, &count, 2, &first));
-    CHECK(!cog_copy_piece(retained, &count, 2, &first));
-    CHECK(cog_copy_piece(retained, &count, 2, &second) && count == 2);
-    CHECK(retained[0].info.bytes == 2 && retained[1].info.sequence == 2 &&
-          retained[1].info.element_id == 11 && !memcmp(retained[0].bytes, first.bytes, 2) &&
-          retained[1].bytes[0] == 0xac);
-    puts("PASS synthetic split UTF-8 through the production piece copier");
+    /* A split UTF-8 character across the end of the production window. */
+    UBYTE ring[5];
+    struct CogIndex index[3];
+    struct CogWindow w;
+    const UBYTE euro[] = {0xe2, 0x82, 0xac}, pad[] = "abcd";
+    UBYTE joined[3];
+    cog_window_init(&w, ring, index, sizeof(ring), 3);
+    cog_window_put(&w, pad, 4, 1);
+    CHECK(cog_window_drop(&w) && w.floor == 2 && !w.used);
+    CHECK(cog_window_room(&w, 2));
+    cog_window_put(&w, euro, 2, 10);
+    cog_window_put(&w, euro + 2, 1, 11);
+    const struct CogIndex *a = cog_window_find(&w, 2), *b = cog_window_find(&w, 3);
+    CHECK(a && b && a->offset == 4 && a->bytes == 2 && b->token == 11 && !cog_window_find(&w, 1));
+    cog_window_copy(&w, a, joined);
+    cog_window_copy(&w, b, joined + 2);
+    CHECK(!memcmp(joined, euro, 3));
+    puts("PASS synthetic split UTF-8 across the end of the production output window");
     puts("PASS actual unified library uses no inference for deterministic work");
     return 0;
 }
@@ -220,8 +227,12 @@ static int generation(struct AgentAsync *agents, struct AgentCognitive *cog,
     struct AgentCognitiveRequest second = {.observation = {1, 1}, .fragments = &other,
         .fragment_count = 1, .tokens = 1};
     ULONG first, peer, id = 7;
-    request.tokens = GENERATION_COUNT + 1;
+    struct AgentCognitiveOrigin origins[4];
+    request.tokens = 0;
     CHECK(AgentCogSubmit(a, &request, &id) == AGENT_INVALID && !id);
+    request.retention = AGENT_COG_WINDOW + 1;
+    CHECK(AgentCogSubmit(a, &request, &id) == AGENT_INVALID && !id);
+    request.retention = AGENT_COG_HOLD;
     request.tokens = GENERATION_COUNT;
     CHECK(AgentCogSubmit(a, &request, &id) == AGENT_PENDING);
     CHECK(AgentAsyncCancel(agents, id) == AGENT_OK);
@@ -237,6 +248,8 @@ static int generation(struct AgentAsync *agents, struct AgentCognitive *cog,
     unsigned char bytes[256];
     result.data = bytes;
     result.capacity = sizeof(bytes);
+    result.origins = origins;
+    result.origin_capacity = 4;
     CHECK(wait_for(agents, cog, first, 1, &result) == AGENT_OK);
     struct AgentCognitiveResult early = result;
     unsigned long long first_piece = clock_ticks();
@@ -252,8 +265,12 @@ static int generation(struct AgentAsync *agents, struct AgentCognitive *cog,
     }
     CHECK(wait_for(agents, cog, first, 0, &result) == AGENT_OK && result.last_sequence == GENERATION_COUNT &&
           result.native_status == INF_OK);
-    printf("METRIC gen first_ticks=%llu terminal_ticks=%llu retained_payload=%u\n",
-           first_piece - start, clock_ticks() - start, GENERATION_COUNT * 256);
+    struct AgentCognitiveAccounting window = {.size = sizeof(window)};
+    CHECK(AgentCogAccounting(cog, &window) == AGENT_OK);
+    printf("METRIC gen first_ticks=%llu terminal_ticks=%llu window_bytes=%lu window_pieces=%lu "
+           "reserved=%lu\n", first_piece - start, clock_ticks() - start,
+           (unsigned long)window.limits.window_bytes, (unsigned long)window.limits.window_pieces,
+           (unsigned long)window.reserved);
     CHECK(early.sequence == 1 && early.available_pieces >= 1);
     CHECK(AgentCogSubmit(b, &second, &peer) == AGENT_PENDING && first != peer);
     CHECK(wait_for(agents, cog, peer, 1, &result) == AGENT_OK && result.token != tokens[0] &&
@@ -347,7 +364,7 @@ static int submit_fault(struct AgentAsync *agents, struct AgentCognitive *cog,
 
 static int unsupported_backend(void)
 {
-    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0, 0};
     struct AgentAsync *agents;
     CHECK(AgentAsyncOpen(&limits, &agents) == AGENT_OK);
     struct AgentCognitiveModel model = {.mode = AGENT_COG_GENERATION,
@@ -438,9 +455,9 @@ static int adaptive(struct AgentAsync *agents, struct AgentCognitive *cog,
 static int integrated(const char *mode)
 {
     BOOL generate = strcmp(mode, "adaptive") != 0;
-    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0, 0};
     if (!strcmp(mode, "held-gen"))
-        limits = (struct AgentAsyncLimits){3, 3, 2, 0, 0, 0};
+        limits = (struct AgentAsyncLimits){3, 3, 2, 0, 0, 0, 0};
     struct AgentAsync *agents;
     CHECK(AgentAsyncOpen(&limits, &agents) == AGENT_OK);
     CHECK(!listed((CONST_STRPTR)"inference.library"));
@@ -456,7 +473,11 @@ static int integrated(const char *mode)
     struct Policy permissions = {.permitted = TRUE, .reward = TRUE};
     struct AgentCognitivePolicy policy = make_policy(&permissions);
     struct AgentCognitiveBinding *a, *b;
-    CHECK(AgentCogBind(cog, &policy, &a) == AGENT_OK && AgentCogBind(cog, &policy, &b) == AGENT_OK);
+    /* Fault stage: the first binding keeps its first piece unacknowledged. */
+    policy.agent.flags = !strcmp(mode, "held-gen") ? 10 : 0;
+    CHECK(AgentCogBind(cog, &policy, &a) == AGENT_OK);
+    policy.agent.flags = 0;
+    CHECK(AgentCogBind(cog, &policy, &b) == AGENT_OK);
     printf("METRIC guest_before=%lu after_open=%lu after_two_bindings=%lu\n",
            (unsigned long)before, (unsigned long)opened, (unsigned long)AvailMem(MEMF_ANY));
     fflush(stdout);
@@ -725,7 +746,7 @@ static int r1_open(struct R1 *t, ULONG script, BOOL generate)
 {
     memset(t, 0, sizeof(*t));
     t->generate = generate;
-    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {2, 2, 1, 0, 0, 0, 0};
     CHECK(AgentAsyncOpen(&limits, &t->agents) == AGENT_OK);
     struct AgentCognitiveModel model = {.mode = generate ? AGENT_COG_GENERATION : AGENT_COG_TEMPORAL,
                                         .path = (CONST_STRPTR)"SYS:d3.model"};

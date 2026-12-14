@@ -53,7 +53,7 @@ static int consolidated(void)
     setup.authorize = valid;
     CHECK(AgentCreate(&setup, &sync) == AGENT_OK);
 
-    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0, 0};
     struct AgentAsync *context;
     CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
     struct MsgPort *provider = CreateMsgPort();
@@ -136,7 +136,7 @@ static LONG worker_main(void)
 
 static int oracles(void)
 {
-    struct AgentAsyncLimits limits = {4, 3, 2, 2, 4, 0};
+    struct AgentAsyncLimits limits = {4, 3, 2, 2, 4, 0, 0};
     struct AgentAsync *context;
     CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
     struct MsgPort *local = CreateMsgPort();
@@ -310,7 +310,7 @@ static int benchmark(void)
     struct IORequest *io = CreateIORequest(timer_port, sizeof(struct timerequest));
     CHECK(io && !OpenDevice((CONST_STRPTR)"timer.device", UNIT_ECLOCK, io, 0));
     TimerBase = io->io_Device;
-    struct AgentAsyncLimits limits = {4, 2, 2, 2, 4, 0};
+    struct AgentAsyncLimits limits = {4, 2, 2, 2, 4, 0, 0};
     struct AgentAsync *context;
     ULONG before = AvailMem(MEMF_ANY);
     CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
@@ -374,7 +374,7 @@ static int benchmark(void)
  */
 static int permanent_stall(void)
 {
-    struct AgentAsyncLimits limits = {2, 2, 2, 0, 0, 0};
+    struct AgentAsyncLimits limits = {2, 2, 2, 0, 0, 0, 0};
     struct AgentAsync *context;
     CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
     struct MsgPort *dead_end = CreateMsgPort(), *healthy = CreateMsgPort();
@@ -422,7 +422,7 @@ static int permanent_stall(void)
 #else
 static int fault(void)
 {
-    struct AgentAsyncLimits limits = {4, 2, 2, 2, 4, 1};
+    struct AgentAsyncLimits limits = {4, 2, 2, 2, 4, 1, 0};
     struct AgentAsync *context = (struct AgentAsync *)&limits;
     ULONG before = AvailMem(MEMF_ANY);
     CHECK(AgentAsyncOpen(&limits, &context) == AGENT_NO_MEMORY && !context);

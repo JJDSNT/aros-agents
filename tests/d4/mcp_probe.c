@@ -171,7 +171,7 @@ static void compose(APTR child, APTR stalled)
     ULONG begin = ms();
     int completed_child = 0, completed_other = 0;
 
-    const struct AgentAsyncLimits limits = { 2, 1, 1, 0, 0, 0 };
+    const struct AgentAsyncLimits limits = { 2, 1, 1, 0, 0, 0, 0 };
     const struct AgentConfig setup = { .objective = AGENT_MAINTENANCE, .decide = propose,
         .capability = 1, .validate = validate_action, .authorize = authorize_action };
     struct AgentAsync *ctx = NULL;

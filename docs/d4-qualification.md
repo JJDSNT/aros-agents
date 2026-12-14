@@ -113,3 +113,17 @@ Build notes: the pinned MCP headers need `-Wno-missing-field-initializers`
 `scripts/run-native.py --net`: an overlay guest with a tap link inside a
 private network namespace, no host interface or port. Evidence:
 [`AI_context/evidence/se1/d4-requal/`](../AI_context/evidence/se1/d4-requal/).
+
+## Interface change SE1 A4.4 (2026-12-14)
+
+SE1 A4.4 appended `AgentCogSize` and `AgentCogConsume` to the D3 table
+(offsets 33 and 34). The MCP vectors moved again, from 33–38 to 35–40,
+and the builds are now agents.library 4.2 (v3: 3.2, v2: 2.1, because
+`AgentAsyncLimits` gained `cognitive`). `AgentCognitiveResult` and
+`AgentCognitiveAccounting` changed layout. Agents-owned D4 clients
+(`asynctest`, `d4test`) were rebuilt against the 4.2 headers and rerun
+with the same pinned mcp.library and servers; results are in the
+[A4.4 record](se1-a44-storage-proposal.md#8-implementation-and-qualification-2026-12-14).
+E5 `e5overlap` and Pestinha were not rebuilt or run: they are
+downstream and adapt in their own cycles. The sets pinned above remain
+historical evidence and are not compatible with the new headers.

@@ -138,7 +138,7 @@ static int d4_composed_cancel(struct AgentAsync *ctx, struct AgentMcp *adapter, 
 static int d4_roundtrip(LONG interpreted)
 {
     struct AgentAsync *ctx;
-    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0, 0};
     struct TagItem peer[] = {
         {MCPC_Port, 8767}, {MCPC_Era, MCPC_ERA_MODERN}, {MCPC_TimeoutMs, 8000},
         {MCPC_Request, 2048}, {MCPC_Answer, 8192}, {MCPC_List, 8192},

@@ -37,6 +37,7 @@ struct AgentSessionLimits {
     ULONG answer_bytes;  /* resume payload kept for duplicate detection */
     ULONG flags;         /* AGENT_SESSION_ALLOW_STATE_CHANGE */
     ULONG sources;       /* output sources, 0 to 8; 0 costs nothing */
+    ULONG cursors;       /* read positions per attachment, 0 to 16; 0 costs nothing */
 };
 #define AGENT_SESSION_ALLOW_STATE_CHANGE 1
 
@@ -44,7 +45,8 @@ enum AgentAttachRights {
     AGENT_RIGHT_START = 1,
     AGENT_RIGHT_CANCEL_OWN = 2,
     AGENT_RIGHT_CANCEL_ANY = 4,
-    AGENT_RIGHT_RESUME = 8
+    AGENT_RIGHT_RESUME = 8,
+    AGENT_RIGHT_HOLD_OUTPUT = 16 /* may delay a provider's retention release */
 };
 
 enum AgentRunState {
@@ -198,6 +200,33 @@ LONG AgentSessionAddSource(struct AgentSession *session, ULONG kind, AgentSessio
                            APTR data, ULONG *source);
 /* Refused while a retained run has an operation counted by the source. */
 LONG AgentSessionRemoveSource(struct AgentSession *session, ULONG source);
+
+/* SE1 A4.4 retention. A provider that retains output until released
+ * (D3 generation with HOLD) registers a consumer on its source. The layer
+ * calls it with the lowest read position over the operation's holders:
+ * the owner, whose position moves only through AgentSessionAck with a
+ * NULL attachment, and each attachment with AGENT_RIGHT_HOLD_OUTPUT that
+ * holds the operation. Nothing is released on anyone's behalf: an
+ * operation nobody acknowledges keeps its output and, with HOLD, pauses
+ * its producer when the window is full. Other observers never delay a
+ * provider: they read what is retained and get AGENT_LOST below it.
+ * Called on the owner task while the session is busy; must not wait.
+ * Positions are cumulative units, as in AGENT_SE_OUTPUT. */
+typedef LONG (*AgentSessionConsumer)(APTR data, ULONG operation, ULONG position);
+LONG AgentSessionSourceConsumer(struct AgentSession *session, ULONG source,
+                                AgentSessionConsumer consumer);
+/* Open a read position at what is released now. AGENT_DENIED without the
+ * right; AGENT_FULL when the attachment's cursor table is full. */
+LONG AgentSessionHold(struct AgentAttachment *attachment, ULONG run, ULONG operation);
+LONG AgentSessionUnhold(struct AgentAttachment *attachment, ULONG run, ULONG operation);
+/* Units up to position have been read. NULL acts for the owner. Never
+ * moves backwards; refused beyond the reported output. AGENT_LOST once
+ * the attachment's holds were revoked. */
+LONG AgentSessionAck(struct AgentSession *session, struct AgentAttachment *by, ULONG run,
+                     ULONG operation, ULONG position);
+/* The application withdraws every hold of an attachment (a slow holder).
+ * Never cancels work; the provider may resume. Detach also drops holds. */
+LONG AgentSessionRevoke(struct AgentSession *session, struct AgentAttachment *attachment);
 /* Track, and emit AGENT_SE_OUTPUT whenever the source's count rises. The
  * final count is read before quiescence is reported, so output precedes the
  * operation's final event and the run's finish. The session never reads
@@ -241,6 +270,8 @@ struct AgentOperationInfo {
     enum AgentEffect effect;
     BOOL quiescent;
     BOOL owned;      /* submitted through the session (released by it) */
+    ULONG released;  /* units released to the provider's consumer */
+    ULONG holders;   /* attachments holding it, besides the owner */
 };
 /* Operation index of a run, read at snapshot sequence; refused with
  * AGENT_SESSION_STALE when sequence is not current. */

@@ -1,0 +1,7 @@
+D3 storage client (SE1 A4.4)
+LIBRARY agents.library 3.2
+ROLLBACK flags=1 free_delta=0 control_cycle=224
+ROLLBACK flags=2 free_delta=224 control_cycle=224
+ROLLBACK two contexts open and closed: free_delta=448
+PASS open rollback after a failed reservation and after every resource existed; two contexts then the ceiling; each path leaves exactly what a successful open and close leaves
+D3 STORAGE COMPLETE

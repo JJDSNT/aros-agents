@@ -118,3 +118,15 @@ mutant 's/             (LONG)count, src->kind);/             (LONG)count, 0);/' 
     "output kind not carried in the event"
 mutant 's/            if (s->runs\[i\].ops\[j\].source == source)/            if (0)/' \
     "source removed while a retained run refers to it"
+mutant 's/c->operation == op->id \&\& c->position < low)/c->operation == op->id \&\& c->position < low \&\& 0)/' \
+    "release beyond a slow holder"
+mutant 's/    if (!(a->rights \& AGENT_RIGHT_HOLD_OUTPUT))/    if (0)/' \
+    "observer without the right delays a provider"
+mutant 's/    ULONG low = op->owner_position;/    ULONG low = op->output;/' \
+    "output released on the owner's behalf"
+mutant 's/            if (s->atts\[i\].holds\[j\].live \&\& s->atts\[i\].holds\[j\].run == run)/            if (0)/' \
+    "position kept after run release"
+mutant 's/    a->revoked = TRUE;/    (void)0;/' \
+    "revoked holder keeps acknowledging"
+mutant 's/    LONG status = src->consumer(src->data, op->id, low);/    LONG status = src->consumer(src->data, op->id, low); status = AGENT_OK;/' \
+    "release recorded although the provider refused it"

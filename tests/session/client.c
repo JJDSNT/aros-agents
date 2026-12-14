@@ -206,7 +206,7 @@ static void provider_task_late_completion(void)
     Wait(1UL << provider.ready);
     assert(provider.port && provider.task != FindTask(NULL));
 
-    struct AgentAsyncLimits al = {8, 1, 1, 1, 1, 0};
+    struct AgentAsyncLimits al = {8, 1, 1, 1, 1, 0, 0};
     struct AgentAsync *context;
     struct Agent *member;
     struct AgentSession *session;
@@ -216,7 +216,7 @@ static void provider_task_late_completion(void)
     struct AgentConfig config = {.objective = AGENT_MAINTENANCE, .decide = native_decide,
         .capability = 1, .validate = native_allow, .authorize = native_allow};
     assert(AgentAsyncCreate(context, provider.port, &config, 4, &member) == AGENT_OK);
-    struct AgentSessionLimits limits = {4, 4, 2, 32, 2, 16, 16, 0, 0};
+    struct AgentSessionLimits limits = {4, 4, 2, 32, 2, 16, 16, 0, 0, 0};
     assert(AgentSessionOpen(context, member, &limits, &session) == AGENT_OK);
     assert(AgentSessionAttach(session, 0, &observer) == AGENT_OK);
     assert(AgentAsyncSignal(context) && !(AgentAsyncSignal(context) & (1UL << provider.ready)));
@@ -293,7 +293,7 @@ static void provider_task_late_completion(void)
 /* N2: observer and run lifecycle churn with ring wrap. */
 static void lifecycle_churn(void)
 {
-    struct AgentAsyncLimits al = {4, 1, 1, 1, 1, 0};
+    struct AgentAsyncLimits al = {4, 1, 1, 1, 1, 0, 0};
     struct AgentAsync *context;
     struct Agent *member;
     struct AgentSession *session;
@@ -303,7 +303,7 @@ static void lifecycle_churn(void)
     struct AgentConfig config = {.objective = AGENT_MAINTENANCE, .decide = native_decide,
         .capability = 1, .validate = native_allow, .authorize = native_allow};
     assert(AgentAsyncCreate(context, port, &config, 1, &member) == AGENT_OK);
-    struct AgentSessionLimits limits = {2, 1, 4, 8, 1, 16, 16, 0, 0};
+    struct AgentSessionLimits limits = {2, 1, 4, 8, 1, 16, 16, 0, 0, 0};
     assert(AgentSessionOpen(context, member, &limits, &session) == AGENT_OK);
     ULONG settled = 0;
     for (int round = 0; round < 1000; round++) {
@@ -338,7 +338,7 @@ static void lifecycle_churn(void)
 /* Session allocation for a configuration, measured from Exec. */
 static void footprint(const char *name, const struct AgentSessionLimits *limits)
 {
-    struct AgentAsyncLimits al = {4, 1, 1, 1, 1, 0};
+    struct AgentAsyncLimits al = {4, 1, 1, 1, 1, 0, 0};
     struct AgentAsync *context;
     struct Agent *member;
     struct AgentSession *session;
@@ -433,14 +433,14 @@ int main(void)
     printf("STACK task stack %lu bytes\n",
            (unsigned long)((UBYTE *)self->tc_SPUpper - (UBYTE *)self->tc_SPLower));
 
-    static const struct AgentSessionLimits small = {8, 4, 3, 64, 8, 16, 16, 0, 2};
-    static const struct AgentSessionLimits unsourced = {8, 4, 3, 64, 8, 16, 16, 0, 0};
-    static const struct AgentSessionLimits one = {8, 4, 3, 64, 8, 16, 16, 0, 1};
-    static const struct AgentSessionLimits ceilings = {64, 64, 16, 1024, 16, 128, 4096, 0, 8};
-    footprint("test limits {8,4,3,64,8,16,16,sources 2}", &small);
+    static const struct AgentSessionLimits small = {8, 4, 3, 64, 8, 16, 16, 0, 2, 2};
+    static const struct AgentSessionLimits unsourced = {8, 4, 3, 64, 8, 16, 16, 0, 0, 0};
+    static const struct AgentSessionLimits one = {8, 4, 3, 64, 8, 16, 16, 0, 1, 0};
+    static const struct AgentSessionLimits ceilings = {64, 64, 16, 1024, 16, 128, 4096, 0, 8, 16};
+    footprint("test limits {8,4,3,64,8,16,16,sources 2,cursors 2}", &small);
     footprint("test limits without sources {8,4,3,64,8,16,16,sources 0}", &unsourced);
     footprint("test limits with one source {8,4,3,64,8,16,16,sources 1}", &one);
-    footprint("ceilings {64,64,16,1024,16,128,4096,sources 8}", &ceilings);
+    footprint("ceilings {64,64,16,1024,16,128,4096,sources 8,cursors 16}", &ceilings);
     printf("MEMORY public struct sizes: AgentOperationInfo %lu, "
            "AgentSessionEvent %lu\n", (unsigned long)sizeof(struct AgentOperationInfo),
            (unsigned long)sizeof(struct AgentSessionEvent));
@@ -471,6 +471,7 @@ int main(void)
     ok &= check(attribute("cancel_withdraws", cancel_withdraws) == 0, "withdraw memory");
     ok &= check(attribute("lifecycle_churn", lifecycle_churn) == 0, "churn memory");
     ok &= check(attribute("streamed_output", streamed_output) == 0, "output memory");
+    ok &= check(attribute("retention_holds", retention_holds) == 0, "retention memory");
     LONG bounds = attribute("bounds_and_teardown (one child process)", bounds_and_teardown);
     LONG late = attribute("provider_task_late_completion (one child process)",
                           provider_task_late_completion);

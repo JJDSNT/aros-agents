@@ -89,11 +89,11 @@ static void pump(void)
     assert(AgentSessionPump(app.session) == AGENT_OK);
 }
 
-static const struct AgentSessionLimits LIMITS = {8, 4, 3, 64, 8, 16, 16, 0, 2};
+static const struct AgentSessionLimits LIMITS = {8, 4, 3, 64, 8, 16, 16, 0, 2, 2};
 
 static void setup(ULONG events)
 {
-    struct AgentAsyncLimits al = {16, 2, 1, 2, 4, 0};
+    struct AgentAsyncLimits al = {16, 2, 1, 2, 4, 0, 0};
     memset(&app, 0, sizeof app);
     assert(AgentAsyncOpen(&al, &app.context) == AGENT_OK);
     app.port = CreateMsgPort();
@@ -452,6 +452,9 @@ static void bounds_and_teardown(void)
     bad = LIMITS;
     bad.sources = 9;
     assert(AgentSessionOpen(app.context, app.agent, &bad, &s) == AGENT_INVALID);
+    bad = LIMITS;
+    bad.cursors = 17;
+    assert(AgentSessionOpen(app.context, app.agent, &bad, &s) == AGENT_INVALID);
 
     /* The session's D2 subscription keeps its member alive. */
     assert(AgentAsyncEnd(app.agent, TRUE) == AGENT_BUSY);
@@ -460,7 +463,7 @@ static void bounds_and_teardown(void)
     for (int i = 0; i < 3; i++)
         assert(AgentSessionAttach(app.session, AGENT_RIGHT_START, &a[i]) == AGENT_OK);
     assert(AgentSessionAttach(app.session, 0, &extra) == AGENT_FULL);
-    assert(AgentSessionAttach(app.session, 16, &extra) == AGENT_INVALID);
+    assert(AgentSessionAttach(app.session, 32, &extra) == AGENT_INVALID);
 
     ULONG runs[8], run, op;
     for (int i = 0; i < 8; i++)
@@ -534,6 +537,9 @@ struct Stream {
     unsigned reads;
     LONG fail;
     BOOL reenter;
+    ULONG released;        /* A4.4: last position the session released */
+    unsigned consumes;
+    LONG consume_fail;
 };
 static struct Stream text, tool;
 
@@ -710,6 +716,122 @@ static void streamed_output(void)
     platform_scenario("streamed output");
 }
 
+/* 9 (A4.4): retention positions. The owner and holders bound what the
+ * provider may release; observers without the right never do. */
+static LONG consume_output(APTR data, ULONG operation, ULONG position)
+{
+    struct Stream *st = data;
+    ULONG run;
+    (void)operation;
+    st->consumes++;
+    assert(AgentSessionStart(app.session, NULL, NULL, 0, &run) == AGENT_BUSY);
+    assert(AgentSessionAck(app.session, NULL, app.run, operation, position) == AGENT_BUSY);
+    if (st->consume_fail)
+        return st->consume_fail;
+    assert(position > st->released);
+    st->released = position;
+    return AGENT_OK;
+}
+
+static void retention_holds(void)
+{
+    setup(64);
+    struct AgentAttachment *fast, *slow, *viewer;
+    struct AgentObservation o = {ACT, 1};
+    ULONG src_text, src_tool, gen, call, third;
+    memset(&text, 0, sizeof text);
+    memset(&tool, 0, sizeof tool);
+    assert(AgentSessionAttach(app.session, AGENT_RIGHT_START | AGENT_RIGHT_HOLD_OUTPUT, &fast) ==
+           AGENT_OK);
+    assert(AgentSessionAttach(app.session, AGENT_RIGHT_HOLD_OUTPUT, &slow) == AGENT_OK);
+    assert(AgentSessionAttach(app.session, 0, &viewer) == AGENT_OK);
+    assert(AgentSessionAddSource(app.session, AGENT_OUTPUT_TEXT_BYTES, count_output, &text,
+                                 &src_text) == AGENT_OK);
+    assert(AgentSessionAddSource(app.session, AGENT_OUTPUT_TOOL_PHASE, count_output, &tool,
+                                 &src_tool) == AGENT_OK);
+    assert(AgentSessionSourceConsumer(app.session, 7, consume_output) == AGENT_INVALID);
+    assert(AgentSessionSourceConsumer(app.session, src_text, consume_output) == AGENT_OK);
+
+    ULONG run = start(fast, "hold");
+    app.run = run;
+    assert(AgentAsyncSubmit(app.agent, &o, &gen) == AGENT_PENDING);
+    assert(AgentAsyncSubmit(app.agent, &o, &call) == AGENT_PENDING);
+    assert(AgentSessionTrackOutput(app.session, run, gen, src_text) == AGENT_OK);
+    assert(AgentSessionTrackOutput(app.session, run, call, src_tool) == AGENT_OK);
+
+    /* Rights, consumers and bounds. */
+    assert(AgentSessionHold(viewer, run, gen) == AGENT_DENIED);
+    assert(AgentSessionHold(fast, run, call) == AGENT_INVALID); /* no consumer: provider-owned */
+    assert(AgentSessionHold(fast, run, 999) == AGENT_INVALID);
+    assert(AgentSessionHold(fast, run, gen) == AGENT_OK);
+    assert(AgentSessionHold(fast, run, gen) == AGENT_INVALID);
+    assert(AgentSessionHold(slow, run, gen) == AGENT_OK);
+    assert(AgentSessionAck(app.session, viewer, run, gen, 0) == AGENT_INVALID);
+
+    text.count = 10;
+    session_pump_only();
+    assert(AgentSessionAck(app.session, NULL, run, gen, 11) == AGENT_INVALID);
+    assert(AgentSessionAck(app.session, NULL, run, call, 0) == AGENT_OK);
+    /* Owner at 6, holders at 0: nothing is released for anyone. */
+    assert(AgentSessionAck(app.session, NULL, run, gen, 6) == AGENT_OK && !text.consumes);
+    assert(AgentSessionAck(app.session, fast, run, gen, 8) == AGENT_OK && !text.consumes);
+    assert(AgentSessionAck(app.session, slow, run, gen, 4) == AGENT_OK);
+    assert(text.consumes == 1 && text.released == 4);
+    struct AgentOperationInfo oi = op_info(run, 0);
+    assert(oi.released == 4 && oi.holders == 2);
+    assert(AgentSessionAck(app.session, slow, run, gen, 3) == AGENT_OK && text.consumes == 1);
+
+    /* A failing provider keeps released where it was. */
+    text.consume_fail = AGENT_INVALID;
+    assert(AgentSessionAck(app.session, slow, run, gen, 5) == AGENT_INVALID);
+    assert(op_info(run, 0).released == 4);
+    text.consume_fail = 0;
+
+    /* The slow holder is revoked: the floor moves to the owner. */
+    assert(AgentSessionRevoke(app.session, slow) == AGENT_OK);
+    assert(text.released == 6 && op_info(run, 0).holders == 1);
+    assert(AgentSessionAck(app.session, slow, run, gen, 7) == AGENT_LOST);
+    assert(AgentSessionHold(slow, run, gen) == AGENT_LOST);
+    assert(AgentSessionUnhold(slow, run, gen) == AGENT_LOST);
+
+    /* Cursor tables are bounded per attachment (limits.cursors = 2). */
+    assert(AgentAsyncSubmit(app.agent, &o, &third) == AGENT_PENDING);
+    assert(AgentSessionTrackOutput(app.session, run, third, src_text) == AGENT_OK);
+    assert(AgentSessionHold(fast, run, third) == AGENT_OK);
+    ULONG fourth;
+    assert(AgentAsyncSubmit(app.agent, &o, &fourth) == AGENT_PENDING);
+    assert(AgentSessionTrackOutput(app.session, run, fourth, src_text) == AGENT_OK);
+    assert(AgentSessionHold(fast, run, fourth) == AGENT_FULL);
+    assert(AgentSessionUnhold(fast, run, third) == AGENT_OK);
+
+    /* Owner ahead, holder detached: release follows the owner alone. */
+    assert(AgentSessionAck(app.session, NULL, run, gen, 10) == AGENT_OK && text.released == 8);
+    assert(AgentSessionDetach(fast) == AGENT_OK && text.released == 10);
+    assert(op_info(run, 0).holders == 0);
+
+    /* Run release clears positions; a released run cannot be held. */
+    struct AgentAttachment *late;
+    assert(AgentSessionAttach(app.session, AGENT_RIGHT_HOLD_OUTPUT, &late) == AGENT_OK);
+    assert(AgentSessionHold(late, run, gen) == AGENT_OK);
+    finish_success(run);
+    for (int i = 0; i < 4; i++)
+        reply(take(), AGENT_EFFECT_APPLIED);
+    session_pump_only();
+    assert(AgentSessionRelease(app.session, run) == AGENT_OK);
+    assert(AgentSessionAck(app.session, late, run, gen, 10) == AGENT_INVALID);
+    assert(AgentSessionUnhold(late, run, gen) == AGENT_INVALID);
+    assert(AgentSessionHold(late, run, gen) == AGENT_INVALID);
+    const ULONG ids[] = {gen, call, third, fourth};
+    for (unsigned i = 0; i < 4; i++)
+        assert(AgentAsyncRelease(app.context, ids[i]) == AGENT_OK);
+    assert(AgentSessionDetach(late) == AGENT_OK && AgentSessionDetach(slow) == AGENT_OK &&
+           AgentSessionDetach(viewer) == AGENT_OK);
+    teardown();
+    puts("PASS retention: owner and holder positions bound release, observers never delay, "
+         "revocation and detach release, bounded cursor tables, release clears positions");
+    platform_scenario("retention holds");
+}
+
 static void run_scenarios(void)
 {
     attach_observe_detach();
@@ -720,4 +842,5 @@ static void run_scenarios(void)
     cancel_withdraws();
     bounds_and_teardown();
     streamed_output();
+    retention_holds();
 }

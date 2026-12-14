@@ -1,0 +1,9 @@
+D3 hosted client
+METRIC eclock_hz=200
+METRIC guest_before=400319920 after_open=265757696 after_two_bindings=150188512
+METRIC gen first_ticks=158 terminal_ticks=666 window_bytes=1024 window_pieces=64 reserved=5576
+PASS result interpreted into local proposal, denied without effect, then authorized effect
+PASS generative byte parity, provenance, independent streams, quota, prefix cancellation and quiescence
+R1 audit state=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=0 untracked=0 acknowledged=3 refused=0 checks_failed=0
+PASS owned sessions, model, context and module references released; no completion anomaly
+D3 COMPLETE

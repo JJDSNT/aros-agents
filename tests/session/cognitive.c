@@ -269,7 +269,7 @@ int main(void)
     AgentsBase = OpenLibrary((CONST_STRPTR)"agents.library", 3);
     CHECK(AgentsBase);
 
-    struct AgentAsyncLimits limits = {4, 3, 2, 1, 2, 0};
+    struct AgentAsyncLimits limits = {4, 3, 2, 1, 2, 0, 0};
     CHECK(AgentAsyncOpen(&limits, &context) == AGENT_OK);
     struct MsgPort *port = CreateMsgPort();
     CHECK(port && AgentAsyncBind(context, port, 1) == AGENT_OK);
@@ -287,7 +287,7 @@ int main(void)
 
     CHECK(!warm_up(binding));
     ULONG before = AvailMem(MEMF_ANY);
-    struct AgentSessionLimits sl = {4, 2, 2, 64, 2, 16, 16, 0, 1};
+    struct AgentSessionLimits sl = {4, 2, 2, 64, 2, 16, 16, 0, 1, 0};
     CHECK(AgentSessionOpen(context, member, &sl, &session) == AGENT_OK);
     CHECK(AgentSessionAddSource(session, AGENT_OUTPUT_TEXT_BYTES, cog_count, cog, &text_source) ==
           AGENT_OK);

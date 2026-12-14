@@ -1,0 +1,31 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/a44/stage/Libs/agents.library",
+      "bytes": 50120,
+      "sha256": "f6d5022edfb4d699afc53a410a223dae8e21e7ce634e4409143c7bcca3b6f236"
+    },
+    "C/d3probe": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/a44/stage/C/d3probe",
+      "bytes": 39776,
+      "sha256": "89343da37591bc11f78a4183f462c88153cf31be0cf48bc04b5fa5a931141591"
+    },
+    "Libs/d3probe.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/a44/stage/Libs/d3probe.library",
+      "bytes": 19024,
+      "sha256": "421e049b728065d3a7091ade5b940c2258464fcc79bca0dcbaab29a28034efa9"
+    }
+  },
+  "bound_read_only": {},
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "C:d3probe >SYS:d3probe.log absent",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}

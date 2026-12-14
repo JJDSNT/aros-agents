@@ -1,0 +1,10 @@
+D3 hosted client
+METRIC eclock_hz=200
+R1 gen-drop state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=1 unconfirmed=0 residue=0 healed=0 untracked=0 pending=0/4 acknowledged=2 refused=0 checks_failed=0
+PASS generation lost record: byte parity of every piece, partials returned, finished from the poll
+R1 exhaust-full state=0 reason=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=4 unconfirmed=0 residue=4 healed=0 untracked=0 pending=4/4 acknowledged=0 refused=4 checks_failed=0
+R1 exhaust outstanding: status=7 pieces=0 effect=2
+R1 exhaust-disabled state=1 reason=1 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=6 unconfirmed=0 residue=4 healed=0 untracked=2 pending=4/4 acknowledged=0 refused=6 checks_failed=0
+R1 exhaust-late state=1 reason=1 stray=2 orphan=0 duplicate=0 mismatched=0 recovered=6 unconfirmed=0 residue=0 healed=4 untracked=2 pending=0/4 acknowledged=6 refused=6 checks_failed=0
+PASS quarantine exhaustion: disabled, outstanding request cancelled and finished, admission refused, ownership kept until late records, then closed
+D3 COMPLETE

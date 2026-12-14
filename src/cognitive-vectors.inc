@@ -6,3 +6,5 @@ LONG AgentCogSubmit(struct AgentCognitiveBinding * binding, const struct AgentCo
 LONG AgentCogRead(struct AgentCognitive * cognition, ULONG id, struct AgentCognitiveResult * result) (A0, D0, A1)
 LONG AgentCogRelease(struct AgentCognitive * cognition, ULONG id) (A0, D0)
 LONG AgentCogAccounting(struct AgentCognitive * cognition, struct AgentCognitiveAccounting * result) (A0, A1)
+LONG AgentCogSize(const struct AgentCognitiveShape * shape, const struct AgentCognitiveLimits * limits, ULONG * bytes) (A0, A1, A2)
+LONG AgentCogConsume(struct AgentCognitive * cognition, ULONG id, ULONG sequence) (A0, D0, D1)

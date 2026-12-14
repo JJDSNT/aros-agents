@@ -47,6 +47,7 @@ struct AgentAsyncLimits {
     ULONG subscriptions;
     ULONG event_depth;
     ULONG flags;
+    ULONG cognitive; /* cognitive contexts (D3), 0 meaning 1, at most 8; 0 without D3 */
 };
 
 struct AgentAsyncResult {

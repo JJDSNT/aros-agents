@@ -563,3 +563,15 @@ aros-inference to decide. Details and evidence:
   the per-machine model store of POLICY 6.3 does not exist yet.
 - **Pending, explicitly:** P3 + L1 (A4.4), D4 tracked operations, 32-bit
   and big-endian builds, m68k and constrained hardware, SMP.
+
+## A4.4 result (D3 storage and resource management, native hosted x86_64)
+
+P3 and L1 implemented as approved: one reservation per cognitive context
+sized by configurable limits, a sizing query that equals the reservation,
+bounded circular generation windows with HOLD and WINDOW retention,
+holders and owner acknowledgement in the session layer, and up to eight
+cognitive contexts per D2 context. Interface changes, results and limits
+are recorded in the
+[A4.4 record](se1-a44-storage-proposal.md#8-implementation-and-qualification-2026-12-14).
+Pending: D4 tracked operations, 32-bit and big-endian builds, m68k and
+constrained hardware, SMP.

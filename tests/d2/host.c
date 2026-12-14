@@ -111,7 +111,7 @@ static BOOL authorize(APTR data, const struct AgentAction *action)
 int main(void)
 {
     struct GuardProbe probe;
-    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0};
+    struct AgentAsyncLimits limits = {1, 1, 1, 0, 0, 0, 0};
     assert(AgentAsyncOpen(&limits, &probe.context) == AGENT_OK);
     struct MsgPort *port = CreateMsgPort();
     assert(AgentAsyncBind(probe.context, port, 1) == AGENT_OK);

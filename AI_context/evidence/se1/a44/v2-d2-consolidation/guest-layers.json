@@ -1,0 +1,26 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/se1/stage/Libs/agents.library",
+      "bytes": 30392,
+      "sha256": "18a34e0b3a782a38963e239b263512543dd0dd746d43c2ac2eb24f0db9f3c60a"
+    },
+    "C/d2test": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/se1/stage/C/d2test",
+      "bytes": 77632,
+      "sha256": "9158138b786acd7628b8ddf11f59769563e837a6d813dc538686c246ebc39268"
+    }
+  },
+  "bound_read_only": {},
+  "memory_mib": null,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "C:d2test >SYS:d2test.log --consolidation",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}

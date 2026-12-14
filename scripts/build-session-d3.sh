@@ -27,3 +27,7 @@ compile -fstack-usage -c "$root/tests/session/cognitive.c" -o "$out/session/cogn
 compile "$out/session/cognitive.o" "$out/session/session.o" -o "$out/stage/C/se1cog"
 # R1 probe: a direct inference.library v4 client, no agents.library.
 compile "$root/tests/session/r1probe.c" -o "$out/stage/C/se1r1probe"
+# SE1 A4.4: two cognitive contexts in one session (stage and fault stage).
+compile -c "$root/tests/session/multi.c" -o "$out/session/multi.o"
+compile "$out/session/multi.o" "$out/session/session.o" -o "$out/stage/C/se1multi"
+cp "$out/stage/C/se1multi" "$out/fault/C/se1multi"

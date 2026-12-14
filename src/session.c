@@ -8,10 +8,12 @@
 #include <libraries/agents_session.h>
 
 enum { MAX_RUNS = 64, MAX_OPS = 64, MAX_ATTACH = 16, MAX_EVENTS = 1024,
-       MAX_INTERRUPTS = 16, MIN_ID = 12, MAX_ID = 128, MAX_ANSWER = 4096, MAX_SOURCES = 8 };
+       MAX_INTERRUPTS = 16, MIN_ID = 12, MAX_ID = 128, MAX_ANSWER = 4096, MAX_SOURCES = 8,
+       MAX_CURSORS = 16 };
 
 struct SessionOp {
     ULONG id, output;
+    ULONG owner_position, released; /* A4.4 retention */
     LONG outcome;
     enum AgentEffect effect;
     UBYTE owned, quiescent, source; /* source: serial, 0 when not counted */
@@ -21,6 +23,12 @@ struct SessionSource {
     ULONG kind; /* 0: free */
     AgentSessionCounter counter;
     APTR data;
+    AgentSessionConsumer consumer;
+};
+
+struct SessionCursor {
+    ULONG run, operation, position;
+    BOOL live;
 };
 
 struct SessionRun {
@@ -41,7 +49,8 @@ struct AgentAttachment {
     struct AgentSession *session;
     ULONG serial, rights;
     UQUAD cursor;
-    BOOL live;
+    BOOL live, revoked;
+    struct SessionCursor *holds; /* limits.cursors entries */
 };
 
 struct AgentSession {
@@ -150,6 +159,63 @@ static BOOL attachment_valid(const struct AgentSession *s, const struct AgentAtt
     return !a || (a->session == s && a->live);
 }
 
+static struct SessionOp *find_op(struct AgentSession *s, ULONG run, ULONG operation,
+                                 struct SessionRun **out)
+{
+    struct SessionRun *r = find_run(s, run);
+    for (ULONG i = 0; r && i < r->count; i++)
+        if (r->ops[i].id == operation) {
+            *out = r;
+            return &r->ops[i];
+        }
+    return NULL;
+}
+
+static ULONG holders(const struct AgentSession *s, ULONG run, ULONG operation)
+{
+    ULONG n = 0;
+    for (ULONG i = 0; i < s->limits.attachments; i++)
+        for (ULONG j = 0; s->atts[i].live && j < s->limits.cursors; j++)
+            n += s->atts[i].holds[j].live && s->atts[i].holds[j].run == run &&
+                s->atts[i].holds[j].operation == operation;
+    return n;
+}
+
+/* Release up to the lowest position of the owner and every holder. */
+static LONG advance(struct AgentSession *s, ULONG run, struct SessionOp *op)
+{
+    ULONG low = op->owner_position;
+    for (ULONG i = 0; i < s->limits.attachments; i++)
+        for (ULONG j = 0; s->atts[i].live && j < s->limits.cursors; j++) {
+            const struct SessionCursor *c = &s->atts[i].holds[j];
+            if (c->live && c->run == run && c->operation == op->id && c->position < low)
+                low = c->position;
+        }
+    const struct SessionSource *src = op->source ? &s->sources[op->source - 1] : NULL;
+    if (low <= op->released || !src || !src->consumer || s->busy)
+        return AGENT_OK;
+    s->busy = TRUE;
+    LONG status = src->consumer(src->data, op->id, low);
+    s->busy = FALSE;
+    if (status == AGENT_OK)
+        op->released = low;
+    return status;
+}
+
+static void drop_holds(struct AgentSession *s, struct AgentAttachment *a)
+{
+    for (ULONG j = 0; j < s->limits.cursors; j++) {
+        struct SessionCursor *c = &a->holds[j];
+        struct SessionRun *r;
+        if (!c->live)
+            continue;
+        c->live = FALSE;
+        struct SessionOp *op = find_op(s, c->run, c->operation, &r);
+        if (op)
+            advance(s, c->run, op); /* a provider refusal leaves released as it was */
+    }
+}
+
 LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
                       const struct AgentSessionLimits *l, struct AgentSession **result)
 {
@@ -160,6 +226,7 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
         l->operations > MAX_OPS || l->attachments > MAX_ATTACH || !l->events ||
         l->events > MAX_EVENTS || l->interrupts > MAX_INTERRUPTS || l->id_bytes < MIN_ID ||
         l->id_bytes > MAX_ID || l->answer_bytes > MAX_ANSWER || l->sources > MAX_SOURCES ||
+        l->cursors > MAX_CURSORS ||
         (l->flags & ~(ULONG)AGENT_SESSION_ALLOW_STATE_CHANGE))
         return AGENT_INVALID;
 
@@ -172,7 +239,8 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
     ULONG atts = int_data + align(l->interrupts * (l->id_bytes + l->answer_bytes));
     ULONG ring = atts + align(l->attachments * sizeof(struct AgentAttachment));
     ULONG sources = ring + align(l->events * sizeof(struct AgentSessionEvent));
-    ULONG bytes = sources + l->sources * sizeof(struct SessionSource);
+    ULONG holds = sources + align(l->sources * sizeof(struct SessionSource));
+    ULONG bytes = holds + l->attachments * l->cursors * sizeof(struct SessionCursor);
 
     UBYTE *base = AllocVec(bytes, MEMF_ANY | MEMF_CLEAR);
     if (!base)
@@ -192,6 +260,8 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
     s->atts = (struct AgentAttachment *)(base + atts);
     s->ring = (struct AgentSessionEvent *)(base + ring);
     s->sources = (struct SessionSource *)(base + sources);
+    for (ULONG i = 0; i < l->attachments; i++)
+        s->atts[i].holds = (struct SessionCursor *)(base + holds) + i * l->cursors;
     for (ULONG i = 0; i < l->runs; i++) {
         s->runs[i].ops = (struct SessionOp *)(base + ops) + i * l->operations;
         s->runs[i].id = base + run_ids + i * l->id_bytes;
@@ -230,7 +300,7 @@ LONG AgentSessionAttach(struct AgentSession *s, ULONG rights, struct AgentAttach
     if (status != AGENT_OK)
         return status;
     if (rights & ~(ULONG)(AGENT_RIGHT_START | AGENT_RIGHT_CANCEL_OWN | AGENT_RIGHT_CANCEL_ANY |
-                          AGENT_RIGHT_RESUME))
+                          AGENT_RIGHT_RESUME | AGENT_RIGHT_HOLD_OUTPUT))
         return AGENT_INVALID;
     if (s->next_attachment == ~(ULONG)0)
         return AGENT_EXHAUSTED;
@@ -238,7 +308,11 @@ LONG AgentSessionAttach(struct AgentSession *s, ULONG rights, struct AgentAttach
         struct AgentAttachment *a = &s->atts[i];
         if (a->live)
             continue;
-        *a = (struct AgentAttachment){s, ++s->next_attachment, rights, s->sequence, TRUE};
+        struct SessionCursor *holds = a->holds;
+        *a = (struct AgentAttachment){s, ++s->next_attachment, rights, s->sequence, TRUE, FALSE,
+                                      holds};
+        for (ULONG j = 0; j < s->limits.cursors; j++)
+            holds[j].live = FALSE;
         s->attachments++;
         *result = a;
         return AGENT_OK;
@@ -255,6 +329,7 @@ LONG AgentSessionDetach(struct AgentAttachment *a)
         return status;
     a->live = FALSE;
     a->session->attachments--;
+    drop_holds(a->session, a);
     return AGENT_OK;
 }
 
@@ -436,7 +511,7 @@ LONG AgentSessionAddSource(struct AgentSession *s, ULONG kind, AgentSessionCount
     *source = 0;
     for (ULONG i = 0; i < s->limits.sources; i++)
         if (!s->sources[i].kind) {
-            s->sources[i] = (struct SessionSource){kind, counter, data};
+            s->sources[i] = (struct SessionSource){kind, counter, data, NULL};
             *source = i + 1;
             return AGENT_OK;
         }
@@ -456,6 +531,103 @@ LONG AgentSessionRemoveSource(struct AgentSession *s, ULONG source)
             if (s->runs[i].ops[j].source == source)
                 return AGENT_BUSY;
     s->sources[source - 1] = (struct SessionSource){0};
+    return AGENT_OK;
+}
+
+LONG AgentSessionSourceConsumer(struct AgentSession *s, ULONG source, AgentSessionConsumer consumer)
+{
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    if (!source_live(s, source))
+        return AGENT_INVALID;
+    s->sources[source - 1].consumer = consumer;
+    return AGENT_OK;
+}
+
+static struct SessionCursor *hold_of(struct AgentAttachment *a, ULONG run, ULONG operation)
+{
+    for (ULONG j = 0; j < a->session->limits.cursors; j++)
+        if (a->holds[j].live && a->holds[j].run == run && a->holds[j].operation == operation)
+            return &a->holds[j];
+    return NULL;
+}
+
+LONG AgentSessionHold(struct AgentAttachment *a, ULONG run, ULONG operation)
+{
+    if (!a || !a->live)
+        return AGENT_INVALID;
+    struct AgentSession *s = a->session;
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    if (!(a->rights & AGENT_RIGHT_HOLD_OUTPUT))
+        return AGENT_DENIED;
+    if (a->revoked)
+        return AGENT_LOST;
+    struct SessionRun *r;
+    struct SessionOp *op = find_op(s, run, operation, &r);
+    if (!op || !op->source || !s->sources[op->source - 1].consumer || hold_of(a, run, operation))
+        return AGENT_INVALID;
+    for (ULONG j = 0; j < s->limits.cursors; j++)
+        if (!a->holds[j].live) {
+            a->holds[j] = (struct SessionCursor){run, operation, op->released, TRUE};
+            return AGENT_OK;
+        }
+    return AGENT_FULL;
+}
+
+LONG AgentSessionUnhold(struct AgentAttachment *a, ULONG run, ULONG operation)
+{
+    if (!a || !a->live)
+        return AGENT_INVALID;
+    struct AgentSession *s = a->session;
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    struct SessionCursor *c = hold_of(a, run, operation);
+    struct SessionRun *r;
+    struct SessionOp *op = find_op(s, run, operation, &r);
+    if (!c)
+        return a->revoked ? AGENT_LOST : AGENT_INVALID;
+    c->live = FALSE;
+    return op ? advance(s, run, op) : AGENT_OK;
+}
+
+LONG AgentSessionAck(struct AgentSession *s, struct AgentAttachment *by, ULONG run,
+                     ULONG operation, ULONG position)
+{
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    if (!attachment_valid(s, by))
+        return AGENT_INVALID;
+    struct SessionRun *r;
+    struct SessionOp *op = find_op(s, run, operation, &r);
+    if (!op || !op->source || position > op->output)
+        return AGENT_INVALID;
+    ULONG *at = &op->owner_position;
+    if (by) {
+        struct SessionCursor *c = hold_of(by, run, operation);
+        if (!c)
+            return by->revoked ? AGENT_LOST : AGENT_INVALID;
+        at = &c->position;
+    }
+    if (position <= *at)
+        return AGENT_OK;
+    *at = position;
+    return advance(s, run, op);
+}
+
+LONG AgentSessionRevoke(struct AgentSession *s, struct AgentAttachment *a)
+{
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    if (!a || !a->live || a->session != s)
+        return AGENT_INVALID;
+    a->revoked = TRUE;
+    drop_holds(s, a);
     return AGENT_OK;
 }
 
@@ -534,6 +706,11 @@ LONG AgentSessionRelease(struct AgentSession *s, ULONG run)
     if (r->state != AGENT_RUN_FINISHED)
         return AGENT_BUSY;
     r->serial = 0;
+    /* Released output has no reader positions left. */
+    for (ULONG i = 0; i < s->limits.attachments; i++)
+        for (ULONG j = 0; j < s->limits.cursors; j++)
+            if (s->atts[i].holds[j].live && s->atts[i].holds[j].run == run)
+                s->atts[i].holds[j].live = FALSE;
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
         struct SessionInterrupt *in = &s->ints[i];
         if (in->serial && in->state != AGENT_INT_OPEN && in->state != AGENT_INT_CONSUMING &&
@@ -814,7 +991,7 @@ LONG AgentSessionOperationAt(struct AgentSession *s, UQUAD sequence, ULONG run, 
     const struct SessionOp *op = &r->ops[index];
     *out = (struct AgentOperationInfo){op->id, op->source,
         op->source ? s->sources[op->source - 1].kind : 0, op->output, op->outcome, op->effect,
-        op->quiescent, op->owned};
+        op->quiescent, op->owned, op->released, holders(s, run, op->id)};
     return AGENT_OK;
 }
 

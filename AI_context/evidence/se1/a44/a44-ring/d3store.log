@@ -1,0 +1,5 @@
+D3 storage client (SE1 A4.4)
+LIBRARY agents.library 3.2
+METRIC ring ops=200000 pieces=64963 wraps=11258 byte_bound=65576 piece_bound=2639
+PASS window: wraparound copies, byte and piece limits, FIFO reuse, seeded fuzz against a model
+D3 STORAGE COMPLETE

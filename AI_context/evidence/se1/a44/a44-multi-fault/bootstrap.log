@@ -1,0 +1,6 @@
+[Bootstrap] RAM memory block allocated: 0x41b5e000 - 0x61b5e000 (536870912 bytes)
+[Bootstrap] Entering kernel at 0x411ce000...
+[KRN] Protecting host process stack (0x00007fffe5ffef60 - 0x00007fffe6008f60)
+[HW] HW__HW__AddDriver: Failed to instantiate Driver Object
+Display driver(s) failed to initialize. Entering emergency shell.
+EndCLI will quit AROS.

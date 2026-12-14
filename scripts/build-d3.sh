@@ -37,4 +37,6 @@ compile -Werror "$root/tests/d3/probe-client.c" -o "$out/stage/C/d3probe"
 if [ "${D3_PROBE_ONLY:-0}" != 1 ]; then
     compile -Werror -I"$root/src" "$root/tests/d3/client.c" -o "$out/stage/C/d3test"
     cp "$out/stage/C/d3test" "$out/fault/C/d3test"
+    compile -Werror -I"$root/src" "$root/tests/d3/storage.c" -o "$out/stage/C/d3store"
+    cp "$out/stage/C/d3store" "$out/fault/C/d3store"
 fi
