@@ -296,17 +296,21 @@ reference image, a small inputs layer and the run's own upper layer
 | Seven shared scenarios | Pass on the real library, same source as the host model (`tests/session/scenarios.inc`); wrong-task checks run on a real second Exec process |
 | Provider task, signals, late completion | Provider on its own Exec process; owner waits on `AgentAsyncSignal`. Cancel while held: D2 cancelled and not quiescent, run stays closing; late applied reply ends the run cancelled with the applied-effect flag; unknown effect from the other task stays unknown; observer receives the native order; D2 accounting ends with zero charged and zero invalid replies |
 | Observer lifecycle | 1000 rounds of attach, start, detach mid-run, complete, drain, release, with ring wrap: no cancellation by detach, 3000 events delivered |
-| Memory | Session allocation: 4,848 bytes for the test limits, 188,528 bytes at all ceilings, returned exactly on close; D2 subscription 80 bytes. Each session scenario repeated 30 times leaves 0 bytes. Scenarios that create one child process leave 224 bytes per run, equal to a bare child process with no session (controls with and without `NP_NotifyOnDeath`/`ChildWait`); 20 full passes match 40 processes × 224 bytes within 96 bytes |
+| Memory | Session allocation: 4,848 bytes for the test limits, 188,528 bytes at all ceilings, returned exactly on close; D2 subscription 80 bytes. Each session scenario repeated 30 times leaves 0 bytes. Scenarios that create one child process leave 224 bytes per run, equal to a bare child process with no session (controls with and without `NP_NotifyOnDeath`/`ChildWait`); origin not established. 20 full passes match 40 processes × 224 bytes within 96 bytes |
 | Stack | Whole-path high-water of the client task, painted below the frame and including libc output: 3,280–4,304 bytes per scenario, peak 4,368 bytes, including overflow (3,280) and interrupt/resume (3,344). Static frames of session functions: at most 224 bytes (`AgentSessionResume`), [session.su](../AI_context/evidence/se1/a42/session.su) |
 | D1 regressions | production (`agentsdirect`, `agentstest`) and fault pass |
 | D2 regressions | production, fault, oracles, consolidation, stall and module pass |
 
 Findings and limits:
 
-- **Platform observation (hypothesis, outside SE1):** on this image each
-  exited child process leaves 224 bytes not returned to `AvailMem`,
-  independent of agents.library and of the reaping method. Recorded for
-  the AROS side; not attributed to the session layer.
+- **Residual of 224 bytes per exited child process; origin not
+  established.** On this image each exited child process leaves 224 bytes
+  not returned to `AvailMem`. The controls show it is independent of
+  agents.library and of the session layer, and independent of
+  `NP_NotifyOnDeath`/`ChildWait`. All controls ran inside the same C
+  program, so they do not separate Exec/DOS process teardown from the C
+  runtime's per-task handling; the origin is not established. See
+  [the residual record](#residual-of-224-bytes-per-exited-process).
 - The D1 `missing`-library mode and the D2 `metrics` mode were not run in
   this cycle. The existing `verify-d1.py`/`verify-d2.py` still copy a full
   image per run; A4.2 used `run-native.py` instead. Migrating those scripts
@@ -318,3 +322,44 @@ Findings and limits:
   operations, P3 + L1 (A4.4), 32-bit and big-endian builds, m68k and
   constrained hardware, SMP. The missing 32-bit Linux libc only blocked a
   host convenience build; those targets stay required.
+
+### Residual of 224 bytes per exited process
+
+Status: open observation, recorded 2026-12-13; no debugging effort or
+upstream report initiated (owner decision). It does not invalidate A4.2.
+
+Established: 224 bytes per exited child process, linear over 30
+repetitions, identical with a bare child that does no agents or session
+work, with or without `NP_NotifyOnDeath`/`ChildWait`; zero for every
+session scenario without a child process. Not established: whether the
+bytes are retained by Exec/DOS process teardown, by the C runtime's
+per-task state, or by the test program itself.
+
+Historical search (2026-12-13), with no matching record found: all
+branches and remotes of aros-sdk, aros-matter, aros-inference, aros-mcp,
+aros-midihub, aros-pestinha, aros-agents, aros-modelhub, aros-kitt,
+aros-bluzing, aros-websockets and aros-sapience (terms: process
+exit/teardown, `CreateNewProc`, `ChildWait`, `ChildFree`,
+`NotifyOnDeath`, ETask, AvailMem residual/leak, "224 bytes"); agent
+memory files; upstream aros-development-team/AROS issues and PRs. Absence
+from this search does not establish that the residual is new.
+
+Records in nearby areas, with no relationship confirmed:
+
+- aros-sdk `notes/2026-12-13-pertaskbase-reuse-across-commands.md`: open
+  note on the same pair about a retained per-task C runtime base reused by
+  later Shell commands.
+- Upstream #2052 (open): crash at exit of an `NP_NotifyOnDeath` process
+  after `ChildOrphan()`.
+- Upstream #2683 (merged 2026-12-13, not in pair revision `37ec9a91d0`):
+  ETask and name leaks on task-creation failure paths; the A4.2 processes
+  were created successfully. Upstream #2701: lost `ChildWait()` wakeup on
+  SMP.
+
+Controls preserved for a future investigation:
+
+1. The same child-process control from a program without the C runtime
+   (no posixc/stdc open), to separate Exec/DOS from C-runtime retention.
+2. The same controls on a pair that includes upstream #2683.
+3. Both controls under `Run` and as consecutive Shell commands, given the
+   pertaskbase note's distinction between the two.
