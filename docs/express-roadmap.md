@@ -1,6 +1,6 @@
 # Agents Express
 
-Status: SE1 started on 2026-12-13 with the [foundation audit](se1-foundation-audit.md), tracked in [ISSUE-0001](../AI_context/issues/ISSUE-0001.md); implementation not yet authorized. Originally planned for review after Passarela Express. The [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md) preserves SE1–SE7. Agents Express ends at SE2. Existing delivery roadmap and native contracts remain authoritative.
+Status: SE1 started on 2026-12-13 with the [foundation audit](se1-foundation-audit.md), tracked in [ISSUE-0001](../AI_context/issues/ISSUE-0001.md); drafts: [SE1 proposal](se1-proposal.md), [SE2 protocol pin](se2-protocol-pin.md); implementation not yet authorized. Originally planned for review after Passarela Express. The [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md) preserves SE1–SE7. Agents Express ends at SE2. Existing delivery roadmap and native contracts remain authoritative.
 
 ## SE1 — Agent Environment Foundation
 

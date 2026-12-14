@@ -32,7 +32,7 @@ D4 is pending investigation of outbound execution in aros-mcp. [MCP investigatio
 - [Roadmap and open decisions](docs/roadmap.md)
 - [Functional delivery roadmap (D1–D4)](docs/delivery-roadmap.md)
 - [Research scope traceability](docs/scope-traceability.md)
-- [Agents Express (SE1–SE2)](docs/express-roadmap.md) · [SE1 foundation audit](docs/se1-foundation-audit.md)
+- [Agents Express (SE1–SE2)](docs/express-roadmap.md) · [SE1 foundation audit](docs/se1-foundation-audit.md) · [SE1 proposal](docs/se1-proposal.md) · [SE2 protocol pin](docs/se2-protocol-pin.md)
 
 ## Expanded research
 
