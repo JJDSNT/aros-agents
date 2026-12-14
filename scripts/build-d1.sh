@@ -19,7 +19,7 @@ conf=$root/src/agents.conf
 if [ -n "${AGENTS_COGNITIVE_SDK:-}" ]; then
     cp "$root/include/libraries/agents_cognitive.h" "$sdk/libraries/"
     conf=$gen/agents-cognitive.conf
-    sed -e 's/^version 2\.0$/version 3.0/' \
+    sed -e 's/^version 2\.0$/version 3.1/' \
         -e 's@#include <libraries/agents_async.h>@#include <libraries/agents_cognitive.h>@' \
         -e '/^##end cfunctionlist$/,$d' "$root/src/agents.conf" > "$conf"
     cat "$root/src/cognitive-vectors.inc" >> "$conf"
@@ -33,7 +33,7 @@ if [ -n "${AGENTS_MCP_SDK:-}" ]; then
     }
     cp "$root/include/libraries/agents_mcp.h" "$sdk/libraries/"
     mcp_conf=$gen/agents-mcp.conf
-    sed -e 's/^version 3\.0$/version 4.0/' \
+    sed -e 's/^version 3\.1$/version 4.0/' \
         -e '/^##end cdef$/i #include <libraries/agents_mcp.h>' \
         -e '/^##end cfunctionlist$/,$d' "$conf" > "$mcp_conf"
     cat "$root/src/mcp-vectors.inc" >> "$mcp_conf"

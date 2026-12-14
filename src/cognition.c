@@ -9,8 +9,41 @@
 #include <proto/inference.h>
 
 enum { COG_CAPABILITY = 1, COG_SLOTS = 2, COG_FRAGMENTS = 4, COG_PROMPT_BYTES = 256,
-       COG_PIECES = 16, COG_VECTOR = 8 };
+       COG_PIECES = 16, COG_VECTOR = 8, COG_TABLE = 2 * COG_SLOTS, COG_DRAIN = 40 };
 enum CogPhase { COG_FREE, COG_STAGED, COG_QUEUED, COG_NATIVE, COG_DONE };
+
+/* Native requests D3 must still reconcile outside its operation slots:
+ * PENDING, a live request no operation tracks (released once a poll is
+ * terminal at a reconciliation boundary); RESIDUE, a released request whose
+ * completion record D3 could not acknowledge (healed by a late record).
+ */
+enum CogEntryKind { COG_ENTRY_FREE, COG_ENTRY_PENDING, COG_ENTRY_RESIDUE };
+
+struct CogEntry {
+    struct InfRequestID key;
+    ULONG kind;
+    BOOL terminal, acked;
+};
+
+#ifdef AGENTS_TEST_ALLOCATOR
+/* Fault stage only: scripted misbehaviour of real v4 completion records,
+ * selected by AgentCognitivePolicy.agent.flags at bind (refused in
+ * production). Records are real; the wrappers drop, hold, duplicate,
+ * rewrite or fabricate them, and can make one poll disagree.
+ */
+enum { R1_STRAY = 1, R1_DUPLICATE, R1_PHASE, R1_MISROUTE, R1_DROP, R1_HOLD, R1_EXHAUST,
+       R1_ORPHAN, R1_VANISH, R1_SCRIPTS = R1_VANISH, FAULT_QUEUE = 8 };
+
+struct CogFault {
+    ULONG script, records, lies;
+    struct InfSession *session;
+    struct InfAsyncStatus queue[FAULT_QUEUE], held[FAULT_QUEUE];
+    ULONG queued, held_count;
+    struct InfRequestID orphans[2], vanish, lie_key;
+    BOOL orphans_submitted, vanish_set, vanish_armed, lie_running;
+    double orphan_input;
+};
+#endif
 
 struct AgentCognitiveBinding {
     struct AgentCognitive *bridge;
@@ -29,10 +62,11 @@ struct CogOperation {
     struct AgentPacket *packet;
     struct MsgPort *reply;
     struct InfRequestID native;
-    struct InfAsyncStatus terminal;
-    BOOL terminal_ready, receipt_acked;
+    struct InfAsyncStatus polled; /* terminal snapshot once settled */
+    BOOL settled, accepted, unconfirmed;
+    ULONG d3_flags;
 #ifdef AGENTS_TEST_ALLOCATOR
-    BOOL cancel_requested;
+    BOOL cancel_requested, finishing;
 #endif
     enum AgentEffect effect;
     LONG status;
@@ -55,12 +89,17 @@ struct AgentCognitive {
     struct Library *base;
     struct InfContext *inference;
     struct InfModel *model;
-    BOOL close_failed;
+    BOOL close_failed, disabled, transition;
     enum AgentCognitiveMode mode;
     ULONG max_ticks;
     struct InfTensorInfo input, output;
     ULONG bindings, next_command;
     struct CogOperation slots[COG_SLOTS];
+    struct CogEntry table[COG_TABLE];
+    struct AgentCognitiveAccounting stats;
+#ifdef AGENTS_TEST_ALLOCATOR
+    struct CogFault fault;
+#endif
     struct CogPiece generation_pieces[];
 };
 
@@ -100,6 +139,245 @@ static LONG reserve(struct AgentCognitiveBinding *binding, struct CogOperation *
         free_slot->pieces = bridge->generation_pieces + (free_slot - bridge->slots) * COG_PIECES;
     *out = free_slot;
     return AGENT_OK;
+}
+
+static BOOL same_key(const struct InfRequestID *a, const struct InfRequestID *b)
+{
+    return a->slot == b->slot && a->generation == b->generation;
+}
+
+#ifdef AGENTS_TEST_ALLOCATOR
+static void fault_enqueue(struct AgentCognitive *bridge, const struct InfAsyncStatus *record)
+{
+    struct CogFault *fault = &bridge->fault;
+    if (fault->queued < FAULT_QUEUE)
+        fault->queue[fault->queued++] = *record;
+    else
+        bridge->stats.checks_failed++;
+}
+
+static BOOL fault_hold(struct AgentCognitive *bridge, const struct InfAsyncStatus *record)
+{
+    struct CogFault *fault = &bridge->fault;
+    if (fault->held_count == FAULT_QUEUE) {
+        bridge->stats.checks_failed++;
+        return FALSE;
+    }
+    fault->held[fault->held_count++] = *record;
+    return TRUE;
+}
+
+static void fault_orphans(struct AgentCognitive *bridge)
+{
+    struct CogFault *fault = &bridge->fault;
+    if (fault->script != R1_ORPHAN || fault->orphans_submitted || !fault->session)
+        return;
+    fault->orphans_submitted = TRUE;
+    fault->orphan_input = 1;
+    const struct InfTensor input = {.info = bridge->input, .data = &fault->orphan_input,
+                                    .capacity = bridge->input.bytes};
+    const struct InfRequest request = {.size = sizeof(request), .ticks = 400, .input = &input};
+    for (ULONG i = 0; i < 2; ++i)
+        if (InfSubmitA(bridge->inference, fault->session, INF_ASYNC_ADVANCE, &request,
+                       &fault->orphans[i]) != INF_OK)
+            bridge->stats.checks_failed++;
+    const struct InfAsyncStatus early = {.id = fault->orphans[1], .phase = INF_ASYNC_QUEUED,
+                                         .status = INF_BUSY};
+    fault_enqueue(bridge, &early);
+}
+#endif
+
+static LONG get_completion(struct AgentCognitive *bridge, struct InfAsyncStatus *record)
+{
+#ifndef AGENTS_TEST_ALLOCATOR
+    return InfGetCompletion(bridge->inference, record);
+#else
+    struct CogFault *fault = &bridge->fault;
+    fault_orphans(bridge);
+    for (;;) {
+        if (fault->queued) {
+            *record = fault->queue[0];
+            for (ULONG i = 1; i < fault->queued; ++i)
+                fault->queue[i - 1] = fault->queue[i];
+            fault->queued--;
+            return INF_OK;
+        }
+        LONG status = InfGetCompletion(bridge->inference, record);
+        if (status != INF_OK || !fault->script)
+            return status;
+        const ULONG n = ++fault->records;
+        switch (fault->script) {
+        case R1_STRAY:
+            if (n == 1) {
+                /* Same slot, another generation, delivered first. */
+                struct InfAsyncStatus stale = *record;
+                stale.id.generation += 1000;
+                fault_enqueue(bridge, record);
+                *record = stale;
+            }
+            return status;
+        case R1_DUPLICATE:
+            if (n == 1)
+                fault_enqueue(bridge, record);
+            return status;
+        case R1_PHASE:
+            if (n == 1)
+                record->phase = INF_ASYNC_RUNNING;
+            return status;
+        case R1_MISROUTE:
+            for (ULONG i = 0; n == 1 && i < COG_SLOTS; ++i) {
+                const struct CogOperation *other = &bridge->slots[i];
+                if (other->phase == COG_NATIVE && !same_key(&other->native, &record->id)) {
+                    record->id = other->native;
+                    fault->lie_key = other->native; /* its next poll reports running */
+                    fault->lie_running = TRUE;
+                    break;
+                }
+            }
+            return status;
+        case R1_DROP:
+            if (n == 1)
+                continue;
+            return status;
+        case R1_VANISH:
+            if (n == 1)
+                continue;
+            return status;
+        case R1_HOLD:
+            if (n == 1 && fault_hold(bridge, record))
+                continue;
+            return status;
+        case R1_EXHAUST:
+            if (fault_hold(bridge, record))
+                continue;
+            return status;
+        case R1_ORPHAN:
+            if (fault->orphans_submitted && same_key(&record->id, &fault->orphans[1]) &&
+                fault_hold(bridge, record))
+                continue;
+            return status;
+        }
+        return status;
+    }
+#endif
+}
+
+static LONG poll_request(struct AgentCognitive *bridge, const struct InfRequestID *id,
+                         struct InfAsyncStatus *status)
+{
+    LONG result = InfPollRequest(bridge->inference, id, status);
+#ifdef AGENTS_TEST_ALLOCATOR
+    struct CogFault *fault = &bridge->fault;
+    for (ULONG i = 0; fault->script == R1_VANISH && !fault->vanish_armed && i < COG_SLOTS; ++i) {
+        if (bridge->slots[i].phase == COG_NATIVE && same_key(&bridge->slots[i].native, id)) {
+            fault->vanish = *id; /* the first operation polled: once terminal, polls fail */
+            fault->vanish_set = fault->vanish_armed = TRUE;
+        }
+    }
+    if (result == INF_OK && fault->lie_running && same_key(id, &fault->lie_key)) {
+        fault->lie_running = FALSE;
+        status->phase = INF_ASYNC_RUNNING;
+        status->status = INF_BUSY;
+    } else if (result == INF_OK && fault->vanish_set && same_key(id, &fault->vanish) &&
+               status->phase == INF_ASYNC_TERMINAL) {
+        fault->lies++; /* until the fault client ends it */
+        result = INF_INVALID;
+    }
+#endif
+    return result;
+}
+
+/* D3 acknowledges only the key of an operation it is finishing, or a key
+ * no live D3 operation holds. inference.library replies an envelope only
+ * for an exact {slot, generation} whose record this context dequeued.
+ */
+static LONG ack_completion(struct AgentCognitive *bridge, const struct InfRequestID *id)
+{
+#ifdef AGENTS_TEST_ALLOCATOR
+    struct CogFault *fault = &bridge->fault;
+    for (ULONG i = 0; i < fault->held_count; ++i) {
+        if (same_key(&fault->held[i].id, id)) {
+            bridge->stats.refused++; /* held by the wrapper: not borrowed by D3 */
+            return INF_INVALID;
+        }
+    }
+    for (ULONG i = 0; i < COG_SLOTS; ++i) {
+        const struct CogOperation *op = &bridge->slots[i];
+        if (op->phase == COG_NATIVE && same_key(&op->native, id) && !op->finishing)
+            bridge->stats.checks_failed++;
+    }
+#endif
+    LONG status = InfAckCompletion(bridge->inference, id);
+    if (status == INF_OK)
+        bridge->stats.acknowledged++;
+    else
+        bridge->stats.refused++;
+    return status;
+}
+
+static struct CogEntry *table_find(struct AgentCognitive *bridge, const struct InfRequestID *id)
+{
+    for (ULONG i = 0; i < COG_TABLE; ++i)
+        if (bridge->table[i].kind != COG_ENTRY_FREE && same_key(&bridge->table[i].key, id))
+            return &bridge->table[i];
+    return NULL;
+}
+
+static ULONG table_count(const struct AgentCognitive *bridge, ULONG kind)
+{
+    ULONG count = 0;
+    for (ULONG i = 0; i < COG_TABLE; ++i)
+        count += kind ? bridge->table[i].kind == kind : bridge->table[i].kind != COG_ENTRY_FREE;
+    return count;
+}
+
+/* R-3: stop admitting work and cancel what is native; operations finish
+ * through their records or at a reconciliation boundary. Ownership is
+ * unchanged until close.
+ */
+static void disable(struct AgentCognitive *bridge, ULONG reason, BOOL report)
+{
+    if (bridge->disabled)
+        return;
+    bridge->disabled = TRUE;
+    bridge->transition = report;
+    bridge->stats.state = AGENT_COG_DISABLED;
+    bridge->stats.reason = reason;
+    for (ULONG i = 0; i < COG_SLOTS; ++i) {
+        struct CogOperation *op = &bridge->slots[i];
+        if (op->phase == COG_NATIVE && !op->settled)
+            InfCancel(bridge->inference, &op->native);
+    }
+}
+
+static void track(struct AgentCognitive *bridge, const struct InfRequestID *id, ULONG kind, BOOL acked)
+{
+    struct CogEntry *entry = table_find(bridge, id);
+    for (ULONG i = 0; !entry && i < COG_TABLE; ++i)
+        if (bridge->table[i].kind == COG_ENTRY_FREE)
+            entry = &bridge->table[i];
+    if (!entry) {
+        bridge->stats.untracked++;
+        disable(bridge, AGENT_COG_REASON_TABLE, TRUE);
+        return;
+    }
+    *entry = (struct CogEntry){.key = *id, .kind = kind, .acked = acked};
+}
+
+/* A terminal native request outside the operation slots: return its
+ * receipt and handle. An unacknowledged receipt becomes residue.
+ */
+static void release_untracked(struct AgentCognitive *bridge, const struct InfRequestID *id,
+                              struct CogEntry *entry)
+{
+    BOOL acked = entry && entry->acked;
+    if (!acked)
+        acked = ack_completion(bridge, id) == INF_OK;
+    InfReleaseRequest(bridge->inference, id);
+    if (entry)
+        entry->kind = COG_ENTRY_FREE;
+    if (!acked)
+        track(bridge, id, COG_ENTRY_RESIDUE, FALSE);
 }
 
 static void finish(struct CogOperation *op, enum AgentEffect effect)
@@ -147,7 +425,8 @@ static LONG handoff(struct AgentCognitive *bridge, struct AgentPacket *packet)
             /* D2 lets the caller release an already cancelled outcome
              * before the provider's packet returns.
              */
-            if (status == AGENT_INVALID || (status == AGENT_OK && state.outcome == AGENT_CANCELLED)) {
+            if (status == AGENT_INVALID || bridge->disabled ||
+                (status == AGENT_OK && state.outcome == AGENT_CANCELLED)) {
                 op->packet = packet;
                 op->status = INF_CANCELED;
                 finish(op, AGENT_EFFECT_ABSENT);
@@ -206,7 +485,11 @@ static LONG save_piece(struct AgentCognitive *bridge, struct CogOperation *op, B
     return AGENT_OK;
 }
 
-static LONG drain_terminal(struct AgentCognitive *bridge, struct CogOperation *op)
+/* Finish a settled operation: all pieces copied, the result read, the
+ * receipt returned and the handle released before the D2 packet is
+ * replied. Effects come from the terminal poll snapshot.
+ */
+static LONG settle(struct AgentCognitive *bridge, struct CogOperation *op)
 {
     if (bridge->mode == AGENT_COG_GENERATION) {
         if (InfGetLastSequence(bridge->inference, &op->native, &op->last_sequence) != INF_OK)
@@ -215,29 +498,105 @@ static LONG drain_terminal(struct AgentCognitive *bridge, struct CogOperation *o
             return AGENT_OK;
         if (op->piece_count != op->last_sequence)
             return AGENT_FAILED_UNKNOWN_EFFECT;
-    } else if (op->terminal.status == INF_OK) {
-        op->result_bytes = op->terminal.result_bytes;
+    } else if (op->polled.status == INF_OK) {
+        op->result_bytes = op->polled.result_bytes;
         if (op->result_bytes != bridge->output.bytes || op->result_bytes > sizeof(op->result) ||
             InfCopyResult(bridge->inference, &op->native, op->result, sizeof(op->result)) != INF_OK)
             return AGENT_FAILED_UNKNOWN_EFFECT;
     }
-    if (!op->receipt_acked) {
-        if (InfAckCompletion(bridge->inference, &op->native) != INF_OK)
-            return AGENT_FAILED_UNKNOWN_EFFECT;
-        op->receipt_acked = TRUE;
-    }
+#ifdef AGENTS_TEST_ALLOCATOR
+    op->finishing = TRUE;
+#endif
+    const BOOL acked = ack_completion(bridge, &op->native) == INF_OK;
     if (InfReleaseRequest(bridge->inference, &op->native) != INF_OK)
         return AGENT_FAILED_UNKNOWN_EFFECT;
-    op->status = op->terminal.status;
+    if (!op->accepted) {
+        op->d3_flags |= AGENT_COG_FLAG_RECOVERED;
+        bridge->stats.recovered++;
+    }
+    if (!acked)
+        track(bridge, &op->native, COG_ENTRY_RESIDUE, FALSE);
+    op->status = op->polled.status;
     enum AgentEffect effect = AGENT_EFFECT_UNKNOWN;
     if (op->status == INF_OK || (op->status == INF_CANCELED &&
-        (op->terminal.flags & INF_ASYNC_EFFECTS_COMMITTED)))
+        (op->polled.flags & INF_ASYNC_EFFECTS_COMMITTED)))
         effect = AGENT_EFFECT_APPLIED;
     else if (op->status == INF_CANCELED || op->status == INF_INVALID ||
              op->status == INF_UNSUPPORTED)
         effect = AGENT_EFFECT_ABSENT;
     finish(op, effect);
     return AGENT_OK;
+}
+
+/* The library did not confirm a request D3 holds: the effect is unknown.
+ * D3 stops touching it but keeps the key, since the request may still
+ * exist; a later terminal poll releases it.
+ */
+static void unconfirmed(struct AgentCognitive *bridge, struct CogOperation *op)
+{
+    op->status = INF_INVALID;
+    op->d3_flags |= AGENT_COG_FLAG_UNCONFIRMED;
+    bridge->stats.unconfirmed++;
+    track(bridge, &op->native, COG_ENTRY_PENDING, FALSE);
+    finish(op, AGENT_EFFECT_UNKNOWN);
+}
+
+static struct CogOperation *native_operation(struct AgentCognitive *bridge, const struct InfRequestID *id)
+{
+    for (ULONG i = 0; i < COG_SLOTS; ++i)
+        if (bridge->slots[i].phase == COG_NATIVE && same_key(&bridge->slots[i].native, id))
+            return &bridge->slots[i];
+    return NULL;
+}
+
+/* Classify one record before any action. Only a record whose phase is
+ * terminal and whose operation's poll agrees is accepted; a refused
+ * record is never acknowledged under the operation's key.
+ */
+static void classify(struct AgentCognitive *bridge, const struct InfAsyncStatus *record)
+{
+    struct AgentCognitiveAccounting *stats = &bridge->stats;
+    struct InfAsyncStatus now;
+    struct CogOperation *op = native_operation(bridge, &record->id);
+    if (op) {
+        if (op->accepted) {
+            stats->duplicate++;
+        } else if (record->phase == INF_ASYNC_TERMINAL &&
+                   poll_request(bridge, &op->native, &now) == INF_OK &&
+                   now.phase == INF_ASYNC_TERMINAL && now.status == record->status) {
+            op->polled = now;
+            op->settled = op->accepted = TRUE;
+        } else {
+            stats->mismatched++;
+        }
+        return;
+    }
+    struct CogEntry *entry = table_find(bridge, &record->id);
+    if (poll_request(bridge, &record->id, &now) != INF_OK) {
+        /* No live handle: D3 reads nothing of it, so its receipt can go. */
+        const BOOL acked = !(entry && entry->acked) &&
+            ack_completion(bridge, &record->id) == INF_OK;
+        if (entry && entry->kind == COG_ENTRY_RESIDUE && acked) {
+            entry->kind = COG_ENTRY_FREE;
+            stats->healed++;
+        } else {
+            if (entry && acked)
+                entry->acked = TRUE;
+            stats->stray++;
+        }
+        return;
+    }
+    stats->orphan++;
+    if (now.phase == INF_ASYNC_TERMINAL)
+        release_untracked(bridge, &record->id, entry);
+    else if (!entry)
+        track(bridge, &record->id, COG_ENTRY_PENDING, FALSE);
+}
+
+static BOOL terminal_now(struct AgentCognitive *bridge, const struct InfRequestID *id)
+{
+    struct InfAsyncStatus now;
+    return poll_request(bridge, id, &now) == INF_OK && now.phase == INF_ASYNC_TERMINAL;
 }
 
 LONG agent_cognitive_pump(struct AgentCognitive *bridge)
@@ -267,36 +626,79 @@ LONG agent_cognitive_pump(struct AgentCognitive *bridge)
                 return result;
         }
     }
-    for (ULONG i = 0; i < COG_SLOTS; ++i) {
-        struct InfAsyncStatus terminal;
-        LONG native = InfGetCompletion(bridge->inference, &terminal);
-        if (native == INF_EMPTY)
-            break;
-        if (native != INF_OK)
-            return AGENT_FAILED_UNKNOWN_EFFECT;
-        struct CogOperation *op = NULL;
-        for (ULONG j = 0; j < COG_SLOTS; ++j) {
-            struct CogOperation *candidate = &bridge->slots[j];
-            if (candidate->phase == COG_NATIVE && candidate->native.slot == terminal.id.slot &&
-                candidate->native.generation == terminal.id.generation)
-                op = candidate;
-        }
-        if (!op || op->terminal_ready || terminal.phase != INF_ASYNC_TERMINAL)
-            return AGENT_FAILED_UNKNOWN_EFFECT;
-        op->terminal = terminal;
-        op->terminal_ready = TRUE;
-    }
-    BOOL pending_piece = FALSE;
+    /* Reconciliation boundary, step 1: poll before draining. A terminal
+     * phase becomes visible only after its record was posted (both under
+     * the v4 worker gate), so a record missing after the drain below is
+     * not merely delayed in the queue.
+     */
     for (ULONG i = 0; i < COG_SLOTS; ++i) {
         struct CogOperation *op = &bridge->slots[i];
-        if (op->phase == COG_NATIVE && op->terminal_ready) {
-            LONG result = drain_terminal(bridge, op);
-            if (result != AGENT_OK)
-                return result;
-            pending_piece |= op->phase == COG_NATIVE && !op->held_sequence;
+        struct InfAsyncStatus now;
+        if (op->phase != COG_NATIVE || op->settled)
+            continue;
+        op->unconfirmed = poll_request(bridge, &op->native, &now) != INF_OK;
+        if (!op->unconfirmed && now.phase == INF_ASYNC_TERMINAL) {
+            op->polled = now;
+            op->settled = TRUE;
         }
     }
-    return pending_piece ? AGENT_MORE : AGENT_OK;
+    for (ULONG i = 0; i < COG_TABLE; ++i) {
+        struct CogEntry *entry = &bridge->table[i];
+        entry->terminal = entry->kind == COG_ENTRY_PENDING && terminal_now(bridge, &entry->key);
+    }
+    /* Step 2: drain to empty, classifying every record. */
+    BOOL empty = FALSE;
+    for (ULONG i = 0; i < COG_DRAIN && !empty; ++i) {
+        struct InfAsyncStatus record;
+        LONG native = get_completion(bridge, &record);
+        if (native == INF_EMPTY) {
+            empty = TRUE;
+        } else if (native != INF_OK) {
+            disable(bridge, AGENT_COG_REASON_LIBRARY, TRUE);
+            break;
+        } else {
+            classify(bridge, &record);
+        }
+    }
+    /* Step 3: only at the boundary, finish what settled. */
+    BOOL more = !empty;
+    for (ULONG i = 0; empty && i < COG_SLOTS; ++i) {
+        struct CogOperation *op = &bridge->slots[i];
+        if (op->phase != COG_NATIVE)
+            continue;
+        if (op->settled) {
+            LONG result = settle(bridge, op);
+            if (result != AGENT_OK)
+                return result;
+            more |= op->phase == COG_NATIVE && !op->held_sequence;
+        } else if (op->unconfirmed) {
+            unconfirmed(bridge, op);
+        }
+    }
+    for (ULONG i = 0; empty && i < COG_TABLE; ++i) {
+        struct CogEntry *entry = &bridge->table[i];
+        if (entry->kind == COG_ENTRY_PENDING && entry->terminal)
+            release_untracked(bridge, &entry->key, entry);
+    }
+    /* A request that became terminal after step 1 whose record was
+     * consumed without settling it gets no further signal: pump again.
+     * So does one the library no longer confirms, to finish it as such.
+     */
+    for (ULONG i = 0; !more && i < COG_SLOTS; ++i) {
+        struct CogOperation *op = &bridge->slots[i];
+        struct InfAsyncStatus now;
+        more = op->phase == COG_NATIVE && !op->settled &&
+            (poll_request(bridge, &op->native, &now) != INF_OK || now.phase == INF_ASYNC_TERMINAL);
+    }
+    for (ULONG i = 0; !more && i < COG_TABLE; ++i) {
+        const struct CogEntry *entry = &bridge->table[i];
+        more = entry->kind == COG_ENTRY_PENDING && terminal_now(bridge, &entry->key);
+    }
+    if (bridge->transition) {
+        bridge->transition = FALSE;
+        return AGENT_FAILED_UNKNOWN_EFFECT;
+    }
+    return more ? AGENT_MORE : AGENT_OK;
 }
 
 
@@ -349,6 +751,7 @@ LONG AgentCogOpen(struct AgentAsync *agents, const struct AgentCognitiveModel *m
         return AGENT_NO_MEMORY;
     }
     bridge->owner = FindTask(NULL);
+    bridge->stats.capacity = COG_TABLE;
     bridge->agents = agents;
     bridge->mode = model->mode;
     bridge->base = base;
@@ -417,9 +820,17 @@ LONG AgentCogClose(struct AgentCognitive *bridge)
     if (result != AGENT_OK)
         return result;
     if (bridge->inference) {
-        LONG status = InfCloseContext(bridge->inference);
-        if (status == INF_BUSY)
+        /* A busy native close stops admission for good, so it is not used
+         * to probe: known residue or pending requests refuse close first,
+         * keeping the component usable (R-2a).
+         */
+        if (!bridge->disabled && table_count(bridge, 0))
             return AGENT_BUSY;
+        LONG status = InfCloseContext(bridge->inference);
+        if (status == INF_BUSY) {
+            disable(bridge, AGENT_COG_REASON_CLOSE, FALSE);
+            return AGENT_BUSY;
+        }
         if (status != INF_OK) {
             /* A failed join leaves native context lifetime uncertain. */
             bridge->close_failed = TRUE;
@@ -481,10 +892,17 @@ LONG AgentCogBind(struct AgentCognitive *bridge, const struct AgentCognitivePoli
     if (!out)
         return AGENT_INVALID;
     *out = NULL;
+#ifdef AGENTS_TEST_ALLOCATOR
+    const BOOL flags_valid = policy && policy->agent.flags <= R1_SCRIPTS;
+#else
+    const BOOL flags_valid = policy && !policy->agent.flags;
+#endif
     if (!owner(bridge) || bridge->close_failed || !bridge->inference || !policy || !policy->agent.decide ||
-        !policy->agent.validate || !policy->agent.authorize || policy->agent.flags ||
+        !policy->agent.validate || !policy->agent.authorize || !flags_valid ||
         !policy->agent.capability)
         return AGENT_INVALID;
+    if (bridge->disabled)
+        return AGENT_COG_UNAVAILABLE;
     if (bridge->bindings >= COG_SLOTS)
         return AGENT_FULL;
     LONG result = agent_async_cognition_access(bridge->agents);
@@ -496,7 +914,7 @@ LONG AgentCogBind(struct AgentCognitive *bridge, const struct AgentCognitivePoli
     binding->bridge = bridge;
     binding->policy = *policy;
 #ifdef AGENTS_TEST_ALLOCATOR
-    binding->hold_first_piece = bridge->bindings == 0;
+    binding->hold_first_piece = bridge->bindings == 0 && !policy->agent.flags;
 #endif
     LONG status = InfCreateSession(bridge->model, &binding->session, NULL);
     if (status != INF_OK) {
@@ -513,6 +931,12 @@ LONG AgentCogBind(struct AgentCognitive *bridge, const struct AgentCognitivePoli
         FreeVec(binding);
         return result;
     }
+#ifdef AGENTS_TEST_ALLOCATOR
+    if (policy->agent.flags && !bridge->fault.script) {
+        bridge->fault.script = policy->agent.flags;
+        bridge->fault.session = binding->session;
+    }
+#endif
     bridge->bindings++;
     *out = binding;
     return AGENT_OK;
@@ -576,6 +1000,8 @@ LONG AgentCogSubmit(struct AgentCognitiveBinding *binding, const struct AgentCog
     if (!binding || !owner(binding->bridge) || !req || !binding->agent ||
         !valid_request(binding->bridge, req))
         return AGENT_INVALID;
+    if (binding->bridge->disabled)
+        return AGENT_COG_UNAVAILABLE;
     struct CogOperation *op;
     LONG status = reserve(binding, &op);
     if (status != AGENT_OK)
@@ -632,7 +1058,7 @@ LONG AgentCogRead(struct AgentCognitive *bridge, ULONG id, struct AgentCognitive
     out->available_pieces = op->piece_count;
     out->last_sequence = op->last_sequence;
     out->native_status = op->phase == COG_DONE ? op->status : INF_BUSY;
-    out->native_flags = op->terminal.flags;
+    out->native_flags = op->polled.flags | op->d3_flags;
     out->effect = op->effect;
     out->terminal = op->phase == COG_DONE;
     out->origin_count = op->origin_count;
@@ -679,6 +1105,31 @@ LONG AgentCogRelease(struct AgentCognitive *bridge, ULONG id)
      * All v4 receipts and the work packet were returned before COG_DONE.
      */
     *op = (struct CogOperation){0};
+    return AGENT_OK;
+}
+
+LONG AgentCogAccounting(struct AgentCognitive *bridge, struct AgentCognitiveAccounting *out)
+{
+    if (!owner(bridge))
+        return AGENT_WRONG_TASK;
+#ifdef AGENTS_TEST_ALLOCATOR
+    if (!out) {
+        /* Fault stage: deliver every held record late, in order. */
+        struct CogFault *fault = &bridge->fault;
+        for (ULONG i = 0; i < fault->held_count; ++i)
+            fault_enqueue(bridge, &fault->held[i]);
+        fault->held_count = 0;
+        fault->vanish_set = FALSE;
+        return AGENT_OK;
+    }
+#endif
+    if (!out || out->size < 3 * sizeof(ULONG))
+        return AGENT_INVALID;
+    struct AgentCognitiveAccounting now = bridge->stats;
+    now.residue = table_count(bridge, COG_ENTRY_RESIDUE);
+    now.pending = table_count(bridge, 0);
+    now.size = out->size < sizeof(now) ? out->size : sizeof(now);
+    CopyMem(&now, out, now.size);
     return AGENT_OK;
 }
 

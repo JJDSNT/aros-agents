@@ -1,0 +1,32 @@
+# SE1 R1: build provenance (2026-12-14)
+pair: /home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image
+compiler: x86_64-aros-gcc (GCC) 10.5.0
+genmodule: 99d35f1ef8ed66a1eb98fdd4e901ce36ed7d270bfb820e56f7ab12895a2e20fd
+inference.library v4 production (bound): a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee
+inference.library v4 no-language (bound): 4742b1dcd14940cc2230a6e50f265aeb87c469759e303a937df2b8eb498ed11d
+GGUF (bound): 8030f04528538d47bda434f6f0bdf3952c40a58123e4d5e755332f23731a8684
+LIF (bound): 82d4865553d400e32e4ad0411b322abf5d7360dc9a3642c98c819eef19c86d1f
+
+# Libraries and clients
+6657cd7ce1b398df252fc60422d300d6ad8430f82853e0075d0ce359364cdd9f  r1/stage/Libs/agents.library
+a653bc5be73cc6dc67622b71a28234ebf9f51c65b36249aedf63a584ed4b64b3  r1/fault/Libs/agents.library
+6657cd7ce1b398df252fc60422d300d6ad8430f82853e0075d0ce359364cdd9f  d3/stage/Libs/agents.library
+20f6ce248be9186cd6d5677aad34933b20a9bd51b0863a239573ab745e53375e  r1/stage/C/d3test
+d048373eb3b17af62f1b6cd9bc811becd3f4dcc5ecc1654bdb4b6b41357c7824  r1/stage/C/d3probe
+421e049b728065d3a7091ade5b940c2258464fcc79bca0dcbaab29a28034efa9  r1/stage/Libs/d3probe.library
+0b69afd3ab1df10bb2a36d48b464e55cf538116e4ff442ec596b8ffbc3afd666  d3/stage/C/se1cog
+cd0260b45bf838f1c5396c9590d657d8b6ffe0bc9c667698076713cd36a667c9  d3/stage/C/se1test
+1a07d84ce8019e4ae5b22771ecf5edfe1c4965e202dc16f0ba9b76a33b0bf7ae  d3/stage/C/se1r1probe
+00e73cb51af6a63c7dd88e50425dea9fc5b733af4fd50b63404b6bba93f24232  v2-check/stage/Libs/agents.library
+$VER: $VER: agents.library 3.1 (14.12.2026)
+
+# D1/D2 objects compared with the same-day pre-SE1 build (d94b3ff)
+identical agents-stage.o
+identical async-stage.o
+identical agents-fault.o
+identical async-fault.o
+
+# Vector offsets (from generated defines): pre-SE1 v3 27 functions, offsets 5..31; this build 28, AgentCogAccounting at 32; prefix identical
+
+# Sizes (x86_64, target compiler): struct AgentCognitive 1408 -> 1592; struct CogOperation 632 -> 640
+# Stack frames: agent_cognitive_pump 432 (unchanged), AgentCogAccounting 128, AgentCogClose 32 -> 48

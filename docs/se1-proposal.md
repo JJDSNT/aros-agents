@@ -535,6 +535,17 @@ library, and the inference context is private to D3), so it produces a
 new v3 binary. Options are in the
 [R1 fault containment proposal](se1-r1-fault-containment-proposal.md).
 
+**Update 2026-12-14: R1 implemented.** R-2 classification and
+poll-based recovery at a reconciliation boundary, the R-3 disable
+fallback, and the appended `AgentCogAccounting` vector are in
+`src/cognition.c` (agents.library 3.1). Fault-stage injection covers F1–F5,
+F8 with and without residue, late records, unknown effect, generation
+recovery and table exhaustion; D3, session and probe regressions pass.
+R-2a remains a documented temporary limitation; a cross-component
+[InfDiscardRequest proposal](se1-inf-discard-request-proposal.md) is for
+aros-inference to decide. Details and evidence:
+[R1 section 9](se1-r1-fault-containment-proposal.md#9-implementation-2026-12-14).
+
 ### Limits
 
 - The v4 inference.library binaries are the D3-qualified builds (made

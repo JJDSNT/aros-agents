@@ -1,0 +1,7 @@
+D3 hosted client
+METRIC eclock_hz=200
+METRIC guest_before=400313024 after_open=265745456 after_two_bindings=150176272
+PASS held native partial did not block either peer, including pure D2; cancel retained one piece
+R1 audit state=0 stray=0 orphan=0 duplicate=0 mismatched=0 recovered=0 unconfirmed=0 residue=0 untracked=0 acknowledged=2 refused=0 checks_failed=0
+PASS owned sessions, model, context and module references released; no completion anomaly
+D3 COMPLETE

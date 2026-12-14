@@ -57,4 +57,41 @@ struct AgentCognitiveResult {
     struct AgentCognitiveOrigin origins[4];
 };
 
+/* Diagnostic accounting (SE1 R1, experimental). D3 reconciles native
+ * completion records at a boundary: every live request is polled, then the
+ * completion queue is drained to empty. A request whose poll was terminal
+ * before the drain and whose record was not delivered is finished from the
+ * poll. A missing record is an observation at that boundary, not proof that
+ * it cannot arrive later: a late record is still acknowledged and counted.
+ */
+enum AgentCognitiveState { AGENT_COG_NORMAL = 0, AGENT_COG_DISABLED };
+enum AgentCognitiveReason {
+    AGENT_COG_REASON_NONE = 0,
+    AGENT_COG_REASON_TABLE,   /* reconciliation table exhausted */
+    AGENT_COG_REASON_LIBRARY, /* the native queue returned an unexpected status */
+    AGENT_COG_REASON_CLOSE    /* the native context refused close and stopped admission */
+};
+
+/* D3 flags in AgentCognitiveResult.native_flags, above the native ones. */
+#define AGENT_COG_FLAG_RECOVERED   0x40000000UL /* finished from a terminal poll */
+#define AGENT_COG_FLAG_UNCONFIRMED 0x80000000UL /* library did not confirm the request */
+
+struct AgentCognitiveAccounting {
+    ULONG size;            /* set by the caller: bytes it can receive */
+    ULONG state, reason;
+    ULONG stray;           /* records for no live request (acknowledged) */
+    ULONG orphan;          /* records for a live request D3 does not track */
+    ULONG duplicate;       /* second record for one operation (never acknowledged) */
+    ULONG mismatched;      /* records refused: phase or poll disagree */
+    ULONG recovered;       /* operations finished from a terminal poll */
+    ULONG unconfirmed;     /* operations finished with unknown effect, poll invalid */
+    ULONG residue;         /* released requests whose record is unacknowledged, now */
+    ULONG healed;          /* residue acknowledged by a late record */
+    ULONG untracked;       /* anomalies the table could not hold */
+    ULONG pending;         /* table entries in use, now */
+    ULONG capacity;        /* table entries */
+    ULONG acknowledged, refused; /* completion acknowledgements issued and refused */
+    ULONG checks_failed;   /* fault-stage self-checks; always 0 in production */
+};
+
 #endif

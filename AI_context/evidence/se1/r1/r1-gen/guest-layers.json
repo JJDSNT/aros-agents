@@ -1,0 +1,37 @@
+{
+  "image": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image/guest",
+  "pair": "/home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image",
+  "inputs": {
+    "Libs/agents.library": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/r1/fault/Libs/agents.library",
+      "bytes": 51976,
+      "sha256": "a653bc5be73cc6dc67622b71a28234ebf9f51c65b36249aedf63a584ed4b64b3"
+    },
+    "C/d3test": {
+      "source": "/home/jaime/aros-build-agents-se1-claude/r1/fault/C/d3test",
+      "bytes": 101080,
+      "sha256": "20f6ce248be9186cd6d5677aad34933b20a9bd51b0863a239573ab745e53375e"
+    }
+  },
+  "bound_read_only": {
+    "Libs/inference.library": {
+      "source": "/home/jaime/aros-agents/.d3-work/v4-production/stage/Libs/inference.library",
+      "bytes": 10594384,
+      "sha256": "a524c174bda33d61dd161ed7a6f42933dc0810c2d5a31bd6b6a656b6d6ce62ee"
+    },
+    "d3.model": {
+      "source": "/home/jaime/aros-inference/.e4-work/smollm2-q4_k_m.gguf",
+      "bytes": 105454144,
+      "sha256": "8030f04528538d47bda434f6f0bdf3952c40a58123e4d5e755332f23731a8684"
+    }
+  },
+  "memory_mib": 384,
+  "startup": [
+    "FailAt 21",
+    "C:Stack 131072",
+    "C:d3test >SYS:d3test.log r1-gen",
+    "C:Shutdown"
+  ],
+  "overlay": true,
+  "returncode": 0
+}
