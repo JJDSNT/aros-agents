@@ -105,7 +105,7 @@ from aros-mcp's `build/d4-integrated/stage`, not modified):
 | `e5overlap` (`tests/e5/overlap.c`) | aros-inference `cb054ee`, exported read-only | `E5 OVERLAP COMPLETE`, rc 0; `verify-logs.py`: rates and independent peer oracle pass (one invocation, one cancellation) |
 | Control without mcp.library | D1 `agentstest`, D2 `d2test --oracles`, D3 `d3test adaptive` | all complete, rc 0 |
 | R1 fault suites on the v4 fault build | aros-agents | temporal and generation suites pass |
-| Pestinha P3 (`tests/cognition/native.c`) | aros-pestinha `36c6bbb`, exported read-only | compiles with `-Wall -Wextra -Werror` against the 4.1 headers; uses D3 vectors only (offsets unchanged); runtime not run here (needs its private prepared data), left to its owner |
+| Pestinha P3 (`tests/cognition/native.c`) | aros-pestinha `36c6bbb`, exported read-only | compiles with `-Wall -Wextra -Werror` against the 4.1 headers; uses D3 vectors only (offsets unchanged); runtime not run here; downstream, not an Agents follow-up or acceptance requirement |
 
 Build notes: the pinned MCP headers need `-Wno-missing-field-initializers`
 (and `-Wno-pointer-sign`) under `-Wextra -Werror` for `d4test` and
