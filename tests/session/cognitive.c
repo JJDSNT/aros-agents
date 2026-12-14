@@ -36,6 +36,7 @@ static struct AgentAsync *context;
 static struct AgentCognitive *cog;
 static struct AgentSession *session;
 static struct AgentAttachment *ui;
+static ULONG text_source;
 static unsigned counter_calls;
 
 static unsigned long long ticks(void)
@@ -88,7 +89,8 @@ static int observe(ULONG run, ULONG id, struct Seen *seen)
             continue;
         if (e.kind == AGENT_SE_OUTPUT) {
             CHECK(e.detail == id && e.value > seen->last_value && !seen->operation_final &&
-                  !seen->finished && e.value <= COUNT);
+                  !seen->finished && e.value <= COUNT && e.flags == AGENT_OUTPUT_TEXT_BYTES &&
+                  (ULONG)e.outcome == text_source);
             if (!seen->outputs++)
                 seen->first_output = ticks();
             for (ULONG n = (ULONG)seen->last_value + 1; n <= (ULONG)e.value; n++) {
@@ -148,7 +150,7 @@ static int submit_run(const char *name, struct AgentCognitiveBinding *binding, U
         .fragment_count = 2, .tokens = COUNT};
     CHECK(AgentSessionStart(session, ui, (const UBYTE *)name, strlen(name), run) == AGENT_OK);
     CHECK(AgentCogSubmit(binding, &request, id) == AGENT_PENDING);
-    CHECK(AgentSessionTrackOutput(session, *run, *id) == AGENT_OK);
+    CHECK(AgentSessionTrackOutput(session, *run, *id, text_source) == AGENT_OK);
     return 0;
 }
 
@@ -166,8 +168,13 @@ static int stream(struct AgentCognitiveBinding *binding)
     CHECK(seen.pieces == COUNT && seen.last_value == COUNT);
     CHECK(seen.finished_outcome == AGENT_RUN_SUCCESS &&
           seen.finished_flags == AGENT_RUN_APPLIED_EFFECT);
-    CHECK(AgentSessionRunInfo(session, run, &info) == AGENT_OK && info.output == COUNT &&
+    struct AgentSessionSnapshot snap;
+    struct AgentOperationInfo op;
+    CHECK(AgentSessionRunInfo(session, run, &info) == AGENT_OK &&
           info.state == AGENT_RUN_FINISHED && info.pending == 0);
+    CHECK(AgentSessionSnapshot(session, &snap) == AGENT_OK &&
+          AgentSessionOperationAt(session, snap.sequence, run, 0, &op) == AGENT_OK &&
+          op.output == COUNT && op.kind == AGENT_OUTPUT_TEXT_BYTES && op.quiescent);
     struct AgentCognitiveResult result = {0};
     CHECK(AgentCogRead(cog, id, &result) == AGENT_OK && result.terminal &&
           result.native_status == INF_OK && result.last_sequence == COUNT);
@@ -198,8 +205,13 @@ static int cancel_midstream(struct AgentCognitiveBinding *binding)
     CHECK(AgentAsyncInspect(context, id, &state) == AGENT_OK && state.quiescent &&
           state.outcome == AGENT_CANCELLED);
     CHECK(seen.finished_outcome == AGENT_RUN_CANCELLED);
+    struct AgentSessionSnapshot snap;
+    struct AgentOperationInfo op;
     CHECK(AgentSessionRunInfo(session, run, &info) == AGENT_OK &&
-          info.output == (ULONG)seen.last_value && info.output == seen.pieces);
+          info.state == AGENT_RUN_FINISHED);
+    CHECK(AgentSessionSnapshot(session, &snap) == AGENT_OK &&
+          AgentSessionOperationAt(session, snap.sequence, run, 0, &op) == AGENT_OK &&
+          op.output == (ULONG)seen.last_value && op.output == seen.pieces);
     if (result.last_sequence < COUNT) {
         /* Cancelled with a committed prefix: the effect is applied, and the
          * session reports exactly the pieces the backend committed. */
@@ -275,9 +287,10 @@ int main(void)
 
     CHECK(!warm_up(binding));
     ULONG before = AvailMem(MEMF_ANY);
-    struct AgentSessionLimits sl = {4, 2, 2, 64, 2, 16, 16, 0};
+    struct AgentSessionLimits sl = {4, 2, 2, 64, 2, 16, 16, 0, 1};
     CHECK(AgentSessionOpen(context, member, &sl, &session) == AGENT_OK);
-    CHECK(AgentSessionSetCounter(session, cog_count, cog) == AGENT_OK);
+    CHECK(AgentSessionAddSource(session, AGENT_OUTPUT_TEXT_BYTES, cog_count, cog, &text_source) ==
+          AGENT_OK);
     CHECK(AgentSessionAttach(session, AGENT_RIGHT_START | AGENT_RIGHT_CANCEL_OWN, &ui) == AGENT_OK);
     CHECK(!stream(binding));
     CHECK(!cancel_midstream(binding));

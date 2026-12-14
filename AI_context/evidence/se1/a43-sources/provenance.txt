@@ -1,0 +1,22 @@
+# SE1 A4.3 typed output sources: build provenance (2026-12-14)
+pair: /home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image
+compiler: x86_64-aros-gcc (GCC) 10.5.0
+genmodule: 99d35f1ef8ed66a1eb98fdd4e901ce36ed7d270bfb820e56f7ab12895a2e20fd
+
+# Same-day ABI comparison: d94b3ff (before SE1) and this branch
+00e73cb51af6a63c7dd88e50425dea9fc5b733af4fd50b63404b6bba93f24232  lib-recheck/stage/Libs/agents.library
+00e73cb51af6a63c7dd88e50425dea9fc5b733af4fd50b63404b6bba93f24232  se1/stage/Libs/agents.library
+5697bdf96faedd0d8dfcd9a702da314c77d001f99755557b18ed4591c462144f  lib3-d94b3ff/stage/Libs/agents.library
+5697bdf96faedd0d8dfcd9a702da314c77d001f99755557b18ed4591c462144f  d3/stage/Libs/agents.library
+bff67170d52daa9c49f08eae7ada5147c9b5f9482d49141036351266bb02b061  lib3-d94b3ff/fault/Libs/agents.library
+bff67170d52daa9c49f08eae7ada5147c9b5f9482d49141036351266bb02b061  d3/fault/Libs/agents.library
+Cross-day: the 2026-12-13 v2 build (edaef318...) differs from today's by one byte, the genmodule $VER date: 'agents.library 2.0 (13.12.2026)' versus '(14.12.2026)'.
+
+# Internal sizes from the target compiler (x86_64): struct AgentSession 144, SessionRun 56, SessionOp 20, SessionSource 24
+
+# Staged artifacts
+a0235bb3347bf516b7226bbbf47e09d3123aac412832ecca1b0c215c7e81b240  se1/stage/C/se1test
+0b69afd3ab1df10bb2a36d48b464e55cf538116e4ff442ec596b8ffbc3afd666  d3/stage/C/se1cog
+cd0260b45bf838f1c5396c9590d657d8b6ffe0bc9c667698076713cd36a667c9  d3/stage/C/se1test
+61521df156073914c20e26439764d405c79a4299257e088f9724ed25c9bb9856  d3/stage/C/d3test
+61521df156073914c20e26439764d405c79a4299257e088f9724ed25c9bb9856  d3/fault/C/d3test

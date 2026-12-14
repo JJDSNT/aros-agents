@@ -393,39 +393,61 @@ file over a placeholder: no copy, no hard link), `--copy` and `--memory`.
 
 ### Streamed output in the session layer
 
-- `AgentSessionSetCounter(session, counter, data)` installs one
-  application counter per session; `AgentSessionTrackOutput(session, run,
-  operation)` tracks an operation whose output the counter reports. The
-  counter runs on the owner task inside `AgentSessionPump`, with the
-  session busy (reads allowed, mutation refused). Replacing the counter is
-  refused while a counted operation is not quiescent.
-- `AGENT_SE_OUTPUT` (detail: D2 id; value: units now available) is emitted
+Implemented as the typed source table approved on 2026-12-14
+([evaluation](se1-streaming-architecture-proposal.md), design S2). It
+replaces the first A4.3 design (one counter per session, S0), which
+remains in the history of this record.
+
+- `AgentSessionLimits.sources` (0 to 8) bounds a table of output sources.
+  `AgentSessionAddSource(session, kind, counter, data, &source)` registers
+  one provider and output kind; `AgentSessionRemoveSource` is refused while
+  a retained run has an operation counted by the source, so a retained
+  operation always resolves its kind. `AgentSessionTrackOutput(session,
+  run, operation, source)` tracks an operation and stores a one-byte source
+  index.
+- Output kinds are native and extensible: `AGENT_OUTPUT_TEXT_BYTES`,
+  `VECTOR`, `TOOL_PHASE` (1 request readable, 2 result readable) and
+  `PROGRESS`; 1 to 0x7fff are reserved for native definitions and the set
+  is not exhaustive; 0x8000 to 0xffff are private to an application. No
+  kind names a protocol type.
+- `AGENT_SE_OUTPUT`: `detail` D2 id, `value` cumulative units from the
+  start of the operation, `flags` output kind, `outcome` source. Emitted
   only when the count rises; a decrease or a counter error is refused
-  without effect. The final count is read before quiescence is reported,
-  so output always precedes the operation's final event and the run's
-  finish (the order AG-UI needs). `AgentRunInfo.output` makes the count
-  snapshot-visible.
+  without effect; the final count is read before quiescence is reported,
+  so output precedes the operation's final event and the run's finish.
+- `AgentSessionOperationAt(session, sequence, run, index, &info)` reads an
+  operation (id, source, kind, cumulative output, outcome, effect,
+  quiescence) at a snapshot sequence, refused when stale. It replaces the
+  run-level output sum, which mixed kinds.
+- Counters run on the owner task inside `AgentSessionPump` with the session
+  busy (reads allowed, mutation refused) and must return without waiting.
+  The source table is where a push-based provider would attach once a push
+  contract exists; no push API is defined.
+- Considered for A4.4, not implemented: units are cumulative positions, so
+  observer read positions and provider retention acknowledgements can be
+  expressed in the same units, per source.
 - The layer still uses only D2 vectors and builds against v2. The D3
-  adapter is a five-line counter over `AgentCogRead` with a NULL
-  destination, in the application ([cognitive.c](../tests/session/cognitive.c)).
-- Under review: the [streaming architecture
-  evaluation](se1-streaming-architecture-proposal.md) compares this
-  session-wide counter with alternatives and recommends a small typed
-  source table (2026-12-14).
-- Cost: 4 bytes per operation slot plus two pointers per session. A first
-  design stored the counter in every slot (24 bytes each: 286,816 bytes at
-  the ceilings); it was replaced before acceptance. Session allocation is
-  now 4,960 bytes at the test limits and 204,896 bytes at the ceilings
-  (A4.2: 4,848 and 188,528).
+  adapter is a counter over `AgentCogRead` with a NULL destination, in the
+  application ([cognitive.c](../tests/session/cognitive.c)).
+- Cost on hosted x86_64, from the target compiler: operation slot 20
+  bytes (unchanged from S0; the source index uses former padding), source
+  entry 24 bytes, so the requested allocation grows by 24 bytes per source
+  and not at all with `sources` 0. Measured with `AvailMem`, sessions with
+  0, 1 and 2 sources at the test limits all cost 4,960 bytes, and the
+  ceilings with 8 sources 204,896 bytes (as S0): the source table is below
+  the allocator's resolution at these sizes (consistent with size-class
+  rounding; not verified). A4.2 figures: 4,848 and 188,528. **m68k
+  (estimates, not measured):** operation slot 20 bytes, source entry 12
+  bytes.
 
 | Check | Result |
 |---|---|
-| Acceptance 5, inference present | `se1cog`: SmolLM2 generation through a session run, read by an observer only when told by events: 16 pieces with token and byte parity to the accepted D3 stream; 16 output events, all before the operation's final event and `RUN_FINISHED`; first output 180–225 ticks of 200 Hz (D3 baseline 228). Observer cancel mid-stream: run cancelled, the one committed piece reported as output, applied effect, quiescence before release |
+| Acceptance 5, inference present | `se1cog`: SmolLM2 generation through a session run, read by an observer only when told by events: 16 pieces with token and byte parity to the accepted D3 stream; 16 output events, all before the operation's final event and `RUN_FINISHED`; first output 154–225 ticks of 200 Hz across runs (D3 baseline 228); with the source table every output event carries the text kind and the D3 source, and the per-operation snapshot read reports 16 units. Observer cancel mid-stream: run cancelled, the one committed piece reported as output, applied effect, quiescence before release |
 | Acceptance 5, inference absent | All shared session scenarios (now eight, including streamed output) pass on agents.library v3 without inference.library, and with it present |
-| Host model | 8 scenarios under ASan/UBSan; 11 mutants rejected, four new: event on unchanged count, decrease accepted, session mutable from the counter, final count not read at quiescence |
+| Host model | 8 scenarios under ASan/UBSan, the streaming one with two concurrent operations from a text and a tool-phase source; 13 mutants rejected, six for output: event on unchanged count, decrease accepted, session mutable from the counter, final count not read at quiescence, kind not carried, source removed while referenced |
 | Memory | Session with two D3 runs returns exactly after one warm-up generation outside the session; streamed-output scenario 0 bytes over 30 repetitions. Without the warm-up, 208 bytes stay allocated after the first generation in the process, outside the session layer. The [aros-inference E1 implementation record](https://github.com/JJDSNT/aros-inference/blob/eba0774/AI_context/research/2026-12-07-e1-implementation.md) (`eba0774`, 2026-12-07) records the same figure in a different setting: the production CLI's baseline free memory changed by 208 bytes between two runs *after* a warm-up, attributed there to the broader DOS workload. A relation is plausible, not established. Whether it is one-time or cumulative across processes was not measured; within one process, two further generations returned exactly |
-| Stack | Client peak unchanged (4,368 bytes); `AgentSessionPump` frame 160 bytes (was 144) |
-| ABI | agents.library v3 (production and fault) from `d94b3ff` and from this branch byte-identical; v2 unchanged (`edaef318…`) |
+| Stack | Client peak unchanged (4,368 bytes); streaming scenario 3,472 bytes; `AgentSessionPump` frame 160 bytes (was 144), `AgentSessionAddSource` and `AgentSessionOperationAt` 64 bytes |
+| ABI | agents.library v2, v3 production and v3 fault built on the same day from `d94b3ff` and from this branch are byte-identical, as are the D1/D2 clients. Builds on different days differ in one byte: genmodule embeds the build date in `$VER` (13.12 and 14.12.2026), which is why the 2026-12-14 hashes differ from earlier ones |
 | D3 regressions | integrated-absent, absent, probe, generation, adaptive, held-gen and no-language pass on the current pair with the D3-qualified v4 builds |
 | D1/D2 regressions | production and fault, D2 oracles, consolidation, stall and module pass again; their clients are byte-identical to A4.2 |
 

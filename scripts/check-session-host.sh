@@ -112,5 +112,9 @@ mutant 's/if (count < op->output || count > 0x7fffffffUL)/if (count > 0x7fffffff
     "decreasing output count accepted"
 mutant 's/    s->busy = TRUE; \/\* the counter may read the session, not change it \*\//    (void)0;/' \
     "session mutable from the output counter"
-mutant 's/            if (op->counted) {/            if (op->counted \&\& !result.quiescent) {/' \
+mutant 's/            if (op->source) {/            if (op->source \&\& !result.quiescent) {/' \
     "final output not read at quiescence"
+mutant 's/             (LONG)count, src->kind);/             (LONG)count, 0);/' \
+    "output kind not carried in the event"
+mutant 's/            if (s->runs\[i\].ops\[j\].source == source)/            if (0)/' \
+    "source removed while a retained run refers to it"

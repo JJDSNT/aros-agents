@@ -1,6 +1,14 @@
 # SE1 R1 — Fault containment and recovery for cognitive completions (proposal)
 
 Status: proposal for owner review, 2026-12-14. Nothing here is implemented.
+Owner direction (2026-12-14): R-2 favoured with R-3 as fallback when
+quarantine is exhausted, subject to the clarifications in section 8; an
+appended diagnostic accounting vector preferred; fault qualification starts
+with fault-stage wrappers (an inference.library fault build only if they
+cannot exercise the ownership and lifecycle guarantees); a cross-component
+solution with aros-inference to be evaluated rather than accepting an
+unrecoverable context, R-2a being at most a documented temporary
+limitation.
 Requested after the A4.3 review ([ISSUE-0001](../AI_context/issues/ISSUE-0001.md)).
 Scope: what D3 (`src/cognition.c`) does when inference.library v4
 (`814229f`) delivers a completion record that does not fit the contract,
@@ -180,3 +188,111 @@ Fault client on the fault stage, one boot per group, generation and SNN:
 2. Residue handling: R-2a now, and raise R-2c with aros-inference?
 3. Observability: appended `AgentCogAccounting` vector, or flags and codes only?
 4. Injection: I-a only, or also I-b?
+
+## 8. Clarifications requested on 2026-12-14
+
+### 8.1 Can existing abandonment recover a context while its owner lives?
+
+No. **[source]** The v4 worker abandons a context only when its owner
+task has gone (`src/async/worker.c`: `worker->orphaned &&
+FindTaskByPID(owner_id) != owner`); no vector triggers it.
+`InfCloseContext` returns `INF_BUSY` while any record is retained and
+only then stops the worker. It also quiesces the context on its first
+call, even when it returns busy (`stop_locked`: admission closed, queued
+requests cancelled), so a busy close is irreversible for that context.
+The only way to use abandonment today would be to create the context in a
+helper process that exits on purpose; every v4 call is checked against the
+owning task, so D3 would have to route all native calls through that
+process. That is a redesign, not recommended. Recovery without process
+exit needs a new inference.library operation (8.3).
+
+### 8.2 How R-2 tells a lost record from a delayed, held or reordered one
+
+- **[source]** A request's terminal phase is set and its envelope posted
+  in the same critical section under the worker gate
+  (`src/async/requests.c` lines 97 and 120, then `terminal()` →
+  `inf_mailbox_publish`; `InfCancel` likewise), and `InfPollRequest`
+  takes the same gate. A terminal poll therefore implies the envelope is
+  already in the context's event port, or was already dequeued.
+- **Delayed:** a posted envelope can only wait in the event port. R-2
+  must (1) poll the operation and see terminal, then (2) drain the port
+  until `INF_EMPTY`, and only then (3) declare the record lost. The order
+  matters: draining before polling could miss a record posted in between.
+  Today's pump takes at most two records per call; R-2 drains to empty,
+  bounded by the context's slot count.
+- **Reordered:** records are classified by key, never by arrival order,
+  so reordering cannot make a record look lost.
+- **Held:** inference.library does not hold a terminal envelope after
+  posting it **[source]**; D3 holds partial receipts only. A record held
+  by an injection wrapper is lost from D3's point of view. If it is
+  delivered later, it matches no live operation and its handle is
+  released, so it is classified F1 and acknowledged; that acknowledgement
+  completes the reclaim of the residue slot. A late reappearance heals the
+  residue. **[source; injection must confirm]**
+- **Not distinguishable:** a record D3 itself consumed under a corrupted
+  key (F5) is, for its real owner, the same as a lost record. It is
+  handled as F8 and leaves residue.
+- **Also required:** a slot with an unacknowledged partial cannot be
+  reclaimed either; the F8 path acknowledges a held partial before
+  releasing the handle.
+
+### 8.3 Guarantees an abandon or discard operation must give
+
+Proposed for aros-inference as a cross-component change, request-level
+first: `InfDiscardRequest(context, id, &final)`, owner task only, under
+the worker gate.
+
+1. **Backend quiescence:** accepted only when the entry is terminal (the
+   backend returned and no running or paused slice refers to its work
+   buffers); otherwise `INF_BUSY`, and the caller cancels and retries. It
+   never frees storage a slice may still touch.
+2. **Effect information first:** it returns the final snapshot (status,
+   committed and started flags, last partial sequence) before freeing, so
+   the caller keeps effect semantics.
+3. **Own envelope only:** it removes that slot's envelope from the event
+   port if still queued, or treats a borrowed one as acknowledged, and
+   drains its receipt. It never touches another slot's envelope (keyed by
+   slot and generation).
+4. **Complete reclaim:** it clears a pending partial, releases the handle,
+   unpins the session once, frees the work, returns the slot to free and
+   advances the generation, so stale keys return `INF_INVALID`.
+5. **Idempotent and silent:** a second call returns `INF_INVALID`, and no
+   completion is posted for a discarded request.
+6. **Isolation:** no effect on other requests, contexts, models or module
+   references.
+
+A context-level owner abandon would also need the worker stopped and
+joined, every entry reclaimed as above, and the caller's model and
+session handles left alone (unlike exit abandonment, which reaps them).
+The request-level operation is enough for F8 residue. Either is an
+append-only addition to inference.library (a minor or major version, to
+be decided there); D3 would discover it and fall back to R-2a without it.
+
+### 8.4 What disabling the component (R-3) means
+
+- **Entry:** when the quarantine table is full, or for a later case R-2
+  cannot contain. The state is reported by the accounting vector.
+- **New work:** `AgentCogSubmit` returns `AGENT_COG_UNAVAILABLE` (existing
+  code) on every binding; nothing new is admitted natively.
+- **Outstanding operations:** D3 requests cancellation of every native
+  operation; each finishes through its record or the R-2 poll path. Effects
+  come from the terminal status (a cancellation with committed output
+  reports applied); unknown where not provable. A D2 packet is replied
+  only after the native handle is released or proven invalid.
+  `AgentCogRead` stays valid until `AgentCogRelease`.
+- **Ownership:** model, inference sessions, context, module references
+  and bindings stay with D3 until close; bindings unbind normally once
+  their operations are released.
+- **Closure:** `AgentCogClose` calls `InfCloseContext`. Without residue it
+  succeeds and everything is released. With residue it returns busy and
+  keeps ownership (R-2a, documented as temporary) until the discard
+  operation of 8.3 exists (D3 then discards terminal residue and closes) or
+  the process exits (abandonment; untested here). D3 never calls close
+  merely to probe, since a busy close already stops the context.
+- **D2 and session:** the bridge's port stays bound to the D2 context until
+  `AgentCogClose` succeeds, so closing the D2 context is expected to be
+  refused while residue exists **[source assumption, to be confirmed by
+  injection]**. Session runs finish normally (cancelled or unknown
+  effect), and the session can be closed.
+- **No reset:** a disabled component is not reset in place; recovery is
+  close and reopen, which needs no residue.

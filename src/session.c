@@ -8,13 +8,19 @@
 #include <libraries/agents_session.h>
 
 enum { MAX_RUNS = 64, MAX_OPS = 64, MAX_ATTACH = 16, MAX_EVENTS = 1024,
-       MAX_INTERRUPTS = 16, MIN_ID = 12, MAX_ID = 128, MAX_ANSWER = 4096 };
+       MAX_INTERRUPTS = 16, MIN_ID = 12, MAX_ID = 128, MAX_ANSWER = 4096, MAX_SOURCES = 8 };
 
 struct SessionOp {
     ULONG id, output;
     LONG outcome;
     enum AgentEffect effect;
-    UBYTE owned, quiescent, counted;
+    UBYTE owned, quiescent, source; /* source: serial, 0 when not counted */
+};
+
+struct SessionSource {
+    ULONG kind; /* 0: free */
+    AgentSessionCounter counter;
+    APTR data;
 };
 
 struct SessionRun {
@@ -47,8 +53,7 @@ struct AgentSession {
     UQUAD sequence;
     ULONG state_version, next_run, next_interrupt, next_attachment, attachments;
     BOOL complete, busy;
-    AgentSessionCounter counter;
-    APTR counter_data;
+    struct SessionSource *sources;
     struct SessionRun *runs;
     struct SessionInterrupt *ints;
     struct AgentAttachment *atts;
@@ -154,7 +159,7 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
     if (!context || !member || !l || !l->runs || l->runs > MAX_RUNS || !l->operations ||
         l->operations > MAX_OPS || l->attachments > MAX_ATTACH || !l->events ||
         l->events > MAX_EVENTS || l->interrupts > MAX_INTERRUPTS || l->id_bytes < MIN_ID ||
-        l->id_bytes > MAX_ID || l->answer_bytes > MAX_ANSWER ||
+        l->id_bytes > MAX_ID || l->answer_bytes > MAX_ANSWER || l->sources > MAX_SOURCES ||
         (l->flags & ~(ULONG)AGENT_SESSION_ALLOW_STATE_CHANGE))
         return AGENT_INVALID;
 
@@ -166,7 +171,8 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
     ULONG int_data = ints + align(l->interrupts * sizeof(struct SessionInterrupt));
     ULONG atts = int_data + align(l->interrupts * (l->id_bytes + l->answer_bytes));
     ULONG ring = atts + align(l->attachments * sizeof(struct AgentAttachment));
-    ULONG bytes = ring + l->events * sizeof(struct AgentSessionEvent);
+    ULONG sources = ring + align(l->events * sizeof(struct AgentSessionEvent));
+    ULONG bytes = sources + l->sources * sizeof(struct SessionSource);
 
     UBYTE *base = AllocVec(bytes, MEMF_ANY | MEMF_CLEAR);
     if (!base)
@@ -185,6 +191,7 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
     s->ints = (struct SessionInterrupt *)(base + ints);
     s->atts = (struct AgentAttachment *)(base + atts);
     s->ring = (struct AgentSessionEvent *)(base + ring);
+    s->sources = (struct SessionSource *)(base + sources);
     for (ULONG i = 0; i < l->runs; i++) {
         s->runs[i].ops = (struct SessionOp *)(base + ops) + i * l->operations;
         s->runs[i].id = base + run_ids + i * l->id_bytes;
@@ -344,11 +351,11 @@ static BOOL tracked(const struct AgentSession *s, ULONG id)
 }
 
 static void add_op(struct AgentSession *s, struct SessionRun *r, ULONG id, BOOL owned,
-                   BOOL counted)
+                   ULONG source)
 {
     r->ops[r->count++] = (struct SessionOp){.id = id, .outcome = AGENT_PENDING,
                                             .effect = AGENT_EFFECT_UNKNOWN, .owned = owned,
-                                            .counted = counted};
+                                            .source = (UBYTE)source};
     emit(s, AGENT_SE_OPERATION, r->serial, id, AGENT_PENDING, AGENT_EFFECT_UNKNOWN, 0, 0);
 }
 
@@ -375,18 +382,23 @@ LONG AgentSessionSubmit(struct AgentSession *s, ULONG run,
         emit(s, AGENT_SE_COMPLETE, run, 0, AGENT_ACHIEVED, AGENT_EFFECT_UNKNOWN, 0, 0);
     }
     if (status == AGENT_PENDING) {
-        add_op(s, r, id, TRUE, FALSE);
+        add_op(s, r, id, TRUE, 0);
         *operation = id;
     }
     return status;
 }
 
-static LONG track(struct AgentSession *s, ULONG run, ULONG operation, BOOL counted)
+static BOOL source_live(const struct AgentSession *s, ULONG source)
+{
+    return source && source <= s->limits.sources && s->sources[source - 1].kind;
+}
+
+static LONG track(struct AgentSession *s, ULONG run, ULONG operation, ULONG source)
 {
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
-    if (counted && !s->counter)
+    if (source && !source_live(s, source))
         return AGENT_INVALID;
     struct SessionRun *r = find_run(s, run);
     struct AgentAsyncResult result;
@@ -397,31 +409,53 @@ static LONG track(struct AgentSession *s, ULONG run, ULONG operation, BOOL count
     status = AgentAsyncInspect(s->context, operation, &result);
     if (status != AGENT_OK)
         return status;
-    add_op(s, r, operation, FALSE, counted);
+    add_op(s, r, operation, FALSE, source);
     return AGENT_OK;
 }
 
 LONG AgentSessionTrack(struct AgentSession *s, ULONG run, ULONG operation)
 {
-    return track(s, run, operation, FALSE);
+    return track(s, run, operation, 0);
 }
 
-LONG AgentSessionTrackOutput(struct AgentSession *s, ULONG run, ULONG operation)
+LONG AgentSessionTrackOutput(struct AgentSession *s, ULONG run, ULONG operation, ULONG source)
 {
-    return track(s, run, operation, TRUE);
+    if (!source)
+        return s && s->owner != FindTask(NULL) ? AGENT_WRONG_TASK : AGENT_INVALID;
+    return track(s, run, operation, source);
 }
 
-LONG AgentSessionSetCounter(struct AgentSession *s, AgentSessionCounter counter, APTR data)
+LONG AgentSessionAddSource(struct AgentSession *s, ULONG kind, AgentSessionCounter counter,
+                           APTR data, ULONG *source)
 {
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
+    if (!source || !counter || !kind || kind > AGENT_OUTPUT_MAX)
+        return AGENT_INVALID;
+    *source = 0;
+    for (ULONG i = 0; i < s->limits.sources; i++)
+        if (!s->sources[i].kind) {
+            s->sources[i] = (struct SessionSource){kind, counter, data};
+            *source = i + 1;
+            return AGENT_OK;
+        }
+    return AGENT_FULL;
+}
+
+LONG AgentSessionRemoveSource(struct AgentSession *s, ULONG source)
+{
+    LONG status = entry(s, TRUE);
+    if (status != AGENT_OK)
+        return status;
+    if (!source_live(s, source))
+        return AGENT_INVALID;
+    /* Retained runs keep resolving their operations' kind through it. */
     for (ULONG i = 0; i < s->limits.runs; i++)
         for (ULONG j = 0; s->runs[i].serial && j < s->runs[i].count; j++)
-            if (s->runs[i].ops[j].counted && !s->runs[i].ops[j].quiescent)
+            if (s->runs[i].ops[j].source == source)
                 return AGENT_BUSY;
-    s->counter = counter;
-    s->counter_data = counter ? data : NULL;
+    s->sources[source - 1] = (struct SessionSource){0};
     return AGENT_OK;
 }
 
@@ -659,7 +693,8 @@ static LONG observe_output(struct AgentSession *s, struct SessionRun *r, struct 
 {
     ULONG count = op->output;
     s->busy = TRUE; /* the counter may read the session, not change it */
-    LONG status = s->counter(s->counter_data, op->id, &count);
+    const struct SessionSource *src = &s->sources[op->source - 1];
+    LONG status = src->counter(src->data, op->id, &count);
     s->busy = FALSE;
     if (status != AGENT_OK)
         return status;
@@ -667,7 +702,8 @@ static LONG observe_output(struct AgentSession *s, struct SessionRun *r, struct 
         return AGENT_INVALID;
     if (count > op->output) {
         op->output = count;
-        emit(s, AGENT_SE_OUTPUT, r->serial, op->id, AGENT_OK, AGENT_EFFECT_UNKNOWN, (LONG)count, 0);
+        emit(s, AGENT_SE_OUTPUT, r->serial, op->id, (LONG)op->source, AGENT_EFFECT_UNKNOWN,
+             (LONG)count, src->kind);
     }
     return AGENT_OK;
 }
@@ -704,7 +740,7 @@ LONG AgentSessionPump(struct AgentSession *s)
             }
             if (status != AGENT_OK)
                 return status;
-            if (op->counted) {
+            if (op->source) {
                 /* Read before quiescence: output precedes the final events. */
                 status = observe_output(s, r, op);
                 if (status != AGENT_OK)
@@ -740,11 +776,8 @@ LONG AgentSessionSnapshot(struct AgentSession *s, struct AgentSessionSnapshot *o
 
 static void run_info(const struct SessionRun *r, struct AgentRunInfo *out)
 {
-    ULONG output = 0;
-    for (ULONG i = 0; i < r->count; i++)
-        output += r->ops[i].output;
     *out = (struct AgentRunInfo){r->serial, r->state, r->outcome, r->code, r->flags, r->count,
-                                 pending(r), r->resumed, r->starter, output, r->id, r->id_bytes};
+                                 pending(r), r->resumed, r->starter, r->id, r->id_bytes};
 }
 
 LONG AgentSessionRunAt(struct AgentSession *s, UQUAD sequence, ULONG index,
@@ -763,6 +796,26 @@ LONG AgentSessionRunAt(struct AgentSession *s, UQUAD sequence, ULONG index,
             return AGENT_OK;
         }
     return AGENT_EMPTY;
+}
+
+LONG AgentSessionOperationAt(struct AgentSession *s, UQUAD sequence, ULONG run, ULONG index,
+                             struct AgentOperationInfo *out)
+{
+    LONG status = entry(s, FALSE);
+    if (status != AGENT_OK)
+        return status;
+    struct SessionRun *r = find_run(s, run);
+    if (!r || !out)
+        return AGENT_INVALID;
+    if (sequence != s->sequence)
+        return AGENT_SESSION_STALE;
+    if (index >= r->count)
+        return AGENT_EMPTY;
+    const struct SessionOp *op = &r->ops[index];
+    *out = (struct AgentOperationInfo){op->id, op->source,
+        op->source ? s->sources[op->source - 1].kind : 0, op->output, op->outcome, op->effect,
+        op->quiescent, op->owned};
+    return AGENT_OK;
 }
 
 LONG AgentSessionRunInfo(struct AgentSession *s, ULONG run, struct AgentRunInfo *out)

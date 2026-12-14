@@ -1,0 +1,7 @@
+D3 hosted client
+METRIC deterministic_112=32/32 aggregate=3584 reclaimed=3584
+PASS result interpreted into local proposal, denied without effect, then authorized effect
+PASS synthetic split UTF-8 through the production piece copier
+PASS actual unified library uses no inference for deterministic work
+METRIC module_free_before=266161552 module_free_open=266128368 module_free_final=266161552
+D3 COMPLETE

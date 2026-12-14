@@ -1,0 +1,5 @@
+D2 mode=library
+METRIC module_free_before=266190112 module_free_open=266166272
+PASS injected storage and port failure, no retained allocation, successful retry
+METRIC module_free_after=266190112
+D2 COMPLETE

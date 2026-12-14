@@ -1,6 +1,19 @@
 # SE1 streaming architecture — evaluation of output reporting (proposal)
 
-Status: proposal for owner review, 2026-12-14. Nothing here is implemented.
+Status: S2 approved by the owner on 2026-12-14 for implementation within
+A4.3, and implemented the same day ([A4.3 record](se1-proposal.md#streamed-output-in-the-session-layer)).
+Owner directions: native, extensible output kinds not tied to AG-UI and
+not exhaustive; room for push-based providers without freezing a push API;
+observer read positions and bounded retention belong to A4.4 but shape the
+contracts now; memory measured on the qualified architecture, m68k figures
+kept as estimates; AG-UI interleaving stays an SE2 research item.
+Implementation differences from section 4: no push entry is reserved in
+the header (only the source table as attachment point); the run-level
+output sum was replaced by a per-operation snapshot read
+(`AgentSessionOperationAt`); a source cannot be removed while a retained
+run refers to it. Measured x86_64 costs: operation slot 20 bytes, source
+entry 24 bytes (requested size), below `AvailMem` resolution at the test
+limits and ceilings.
 Requested after the A4.3 review ([ISSUE-0001](../AI_context/issues/ISSUE-0001.md)).
 It evaluates the A4.3 design (one output counter per session) against
 alternatives. Memory efficiency matters, but it must not restrict the

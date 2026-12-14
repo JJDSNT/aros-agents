@@ -36,6 +36,7 @@ struct AgentSessionLimits {
     ULONG id_bytes;      /* run and interrupt ids */
     ULONG answer_bytes;  /* resume payload kept for duplicate detection */
     ULONG flags;         /* AGENT_SESSION_ALLOW_STATE_CHANGE */
+    ULONG sources;       /* output sources, 0 to 8; 0 costs nothing */
 };
 #define AGENT_SESSION_ALLOW_STATE_CHANGE 1
 
@@ -75,8 +76,23 @@ enum AgentSessionEventKind {
     AGENT_SE_INTERRUPT,        /* detail: interrupt serial; outcome: new state */
     AGENT_SE_STATE,            /* detail: new state version */
     AGENT_SE_COMPLETE,         /* achievement objective reached */
-    AGENT_SE_OUTPUT            /* detail: D2 id; value: output units now available */
+    AGENT_SE_OUTPUT            /* detail: D2 id; value: cumulative units now
+                                  available; flags: output kind; outcome: source */
 };
+
+/* Native output kinds: what one unit of an operation's output is. They are
+ * not protocol types, and this set is not exhaustive: 1 to 0x7fff are
+ * reserved for native definitions, 0x8000 to 0xffff are private to an
+ * application. Units are cumulative from the start of the operation, so a
+ * read position can be expressed (and later acknowledged) in the same
+ * units. The layer never copies payload; observers read units
+ * (previous, value] from the provider. */
+#define AGENT_OUTPUT_TEXT_BYTES 1 /* unit: one generation piece; pieces may split UTF-8 */
+#define AGENT_OUTPUT_VECTOR     2 /* unit: one typed result vector */
+#define AGENT_OUTPUT_TOOL_PHASE 3 /* 1: request and arguments readable; 2: result readable */
+#define AGENT_OUTPUT_PROGRESS   4 /* unit: one provider-defined step */
+#define AGENT_OUTPUT_PRIVATE    0x8000
+#define AGENT_OUTPUT_MAX        0xffff
 
 struct AgentSessionEvent {
     UQUAD sequence;
@@ -109,7 +125,6 @@ struct AgentRunInfo {
     ULONG pending;   /* operations not yet quiescent */
     ULONG resumed;   /* serial of the interrupted run, or 0 */
     ULONG starter;   /* attachment serial, 0 for the owner */
-    ULONG output;    /* output units reported over the run's operations */
     const UBYTE *id;
     ULONG id_bytes;
 };
@@ -170,20 +185,25 @@ LONG AgentSessionSubmit(struct AgentSession *session, ULONG run,
 /* Associate an operation submitted elsewhere (D3, D4). Its owner releases it,
  * after the session has reported it quiescent. */
 LONG AgentSessionTrack(struct AgentSession *session, ULONG run, ULONG operation);
-/* Reports how many output units (D3 generation pieces, tool progress) an
- * operation has made available. Called on the owner task from
- * AgentSessionPump while the session is busy; counts never decrease and
- * stay below 2^31. One counter per session; it dispatches by operation
- * when the application has several output sources. */
+/* Reports how many units of its source's kind an operation has made
+ * available. Called on the owner task from AgentSessionPump while the
+ * session is busy (reads allowed, mutation refused); it must return at
+ * once without waiting. Counts never decrease and stay below 2^31. */
 typedef LONG (*AgentSessionCounter)(APTR data, ULONG operation, ULONG *count);
-/* Install or replace the counter; refused while a counted operation is
- * not yet quiescent. A NULL counter removes it. */
-LONG AgentSessionSetCounter(struct AgentSession *session, AgentSessionCounter counter, APTR data);
-/* Track, and emit AGENT_SE_OUTPUT whenever the count rises. The final count
- * is read before quiescence is reported, so output precedes the operation's
- * final event and the run's finish. The session never reads the output
- * itself; the application or an adapter does. */
-LONG AgentSessionTrackOutput(struct AgentSession *session, ULONG run, ULONG operation);
+/* An output source is one provider and kind (D3 generation, a D4 tool
+ * adapter, a native capability) with its counter. Every source is polled
+ * today; the table is also where a push-based provider would attach once
+ * a push contract is defined (none is yet). source receives a serial. */
+LONG AgentSessionAddSource(struct AgentSession *session, ULONG kind, AgentSessionCounter counter,
+                           APTR data, ULONG *source);
+/* Refused while a retained run has an operation counted by the source. */
+LONG AgentSessionRemoveSource(struct AgentSession *session, ULONG source);
+/* Track, and emit AGENT_SE_OUTPUT whenever the source's count rises. The
+ * final count is read before quiescence is reported, so output precedes the
+ * operation's final event and the run's finish. The session never reads
+ * payload; the application or an adapter does. */
+LONG AgentSessionTrackOutput(struct AgentSession *session, ULONG run, ULONG operation,
+                             ULONG source);
 /* outcome is SUCCESS, INTERRUPT or ERROR; the run finishes at quiescence. */
 LONG AgentSessionComplete(struct AgentSession *session, ULONG run, ULONG outcome, LONG code);
 LONG AgentSessionCancel(struct AgentSession *session, struct AgentAttachment *by, ULONG run);
@@ -211,6 +231,21 @@ LONG AgentSessionRunAt(struct AgentSession *session, UQUAD sequence, ULONG index
 LONG AgentSessionInterruptAt(struct AgentSession *session, UQUAD sequence, ULONG index,
                              struct AgentInterruptInfo *result);
 LONG AgentSessionRunInfo(struct AgentSession *session, ULONG run, struct AgentRunInfo *result);
+
+struct AgentOperationInfo {
+    ULONG id;        /* D2 operation id */
+    ULONG source;    /* output source serial, 0 when not counted */
+    ULONG kind;      /* output kind of that source, 0 when not counted */
+    ULONG output;    /* cumulative units reported */
+    LONG outcome;    /* AGENT_PENDING until quiescent */
+    enum AgentEffect effect;
+    BOOL quiescent;
+    BOOL owned;      /* submitted through the session (released by it) */
+};
+/* Operation index of a run, read at snapshot sequence; refused with
+ * AGENT_SESSION_STALE when sequence is not current. */
+LONG AgentSessionOperationAt(struct AgentSession *session, UQUAD sequence, ULONG run, ULONG index,
+                             struct AgentOperationInfo *result);
 
 /* AGENT_OK, AGENT_EMPTY or AGENT_LOST (resynchronize from a snapshot). */
 LONG AgentSessionNext(struct AgentAttachment *attachment, struct AgentSessionEvent *event);

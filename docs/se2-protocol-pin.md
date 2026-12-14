@@ -127,6 +127,16 @@ identity is not forwarded to MCP.
 | AG-UI Dojo (`apps/dojo` at the pinned commit) | Visual demonstration | `apps/dojo/LICENSE` read 2026-12-13: MIT terms, copyright Tawkit Inc. and Markus Ecker 2025. Its own dependency licenses are checked when it is first built |
 | [OpenBot](https://github.com/CopilotKit/OpenBot) at `a2c6f1d16eee2157ade1dbb8c8260e11ec154f09` | Optional interoperability peer, evaluated after the primary client passes | MIT (GitHub metadata). Needs PostgreSQL, Better Auth, an OAuth provider or `OPENBOT_SINGLE_USER`, Docker; private agent addresses require `AGENT_ENDPOINT_ALLOWED_HOSTS`; plain-HTTP agent endpoints not confirmed. Not a dependency |
 
+## Open research items
+
+- **Interleaving (recorded 2026-12-14).** Whether AG-UI 1.0 allows text
+  messages and tool calls with different ids to interleave within one run.
+  The SE1 session layer can report several operations streaming at once
+  (typed output sources). Verify against the pinned schema and the
+  `spec/1.0/conformance/` streams before the adapter is designed; if
+  interleaving is not allowed, the adapter serializes per run and the
+  native layer does not change.
+
 ## SE2 qualification scenarios
 
 1. Streamed generation run: events validate against the 1.0 schema;
