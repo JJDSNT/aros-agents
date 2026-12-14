@@ -267,3 +267,54 @@ Design points settled by the model:
 Limits of this evidence: Linux host only, one owner task, deterministic
 provider driven by the test; no AROS build, no D3/D4 path, no 32-bit or
 big-endian build yet. Native hosted x86_64 is A4.2.
+
+## A4.2 result (native hosted x86_64)
+
+Owner accepted A4.1 within its Linux-host scope on 2026-12-13 and authorized
+A4.2. Environment: the `current` hosted x86_64 pair
+`2026-12-12-37ec9a91d0-image` (AROS `37ec9a91d0`, GCC 10.5.0), registered
+worktree `~/aros-agents-se1-claude` (branch `se1-a42`) and build
+`~/aros-build-agents-se1-claude`. Evidence:
+[a42/](../AI_context/evidence/se1/a42/) (client and bootstrap logs, overlay
+manifests, provenance and hashes, static stack usage).
+
+Reproduce:
+
+    pair=$(realpath ~/aros-sdk/hosted-x86_64/current)
+    scripts/build-session.sh $pair/bin/x86_64-aros-gcc <hosted-dir> <out>
+    python3 -I scripts/run-native.py $pair/guest <out>/stage <run> "SE1 COMPLETE" se1test --timeout 900
+
+`<hosted-dir>` provides `AROS` (the pair's `guest/`) and `tools/genmodule`.
+`scripts/run-native.py` composes each guest as an overlay of the read-only
+reference image, a small inputs layer and the run's own upper layer
+(aros-sdk POLICY section 6); it never copies the image.
+
+| Check | Result |
+|---|---|
+| ABI | agents.library v2 built from `d94b3ff` (before SE1) and from this branch with the same pair is byte-identical (SHA-256 `edaef318…33d4`); generated SDK headers identical apart from the generator's path comment and the new `agents_session.h` |
+| Build | session layer and client build with `-Wall -Wextra -Werror` against the pair SDK. The native build found an Exec name clash (`struct Interrupt`) invisible on the host; internal types renamed |
+| Seven shared scenarios | Pass on the real library, same source as the host model (`tests/session/scenarios.inc`); wrong-task checks run on a real second Exec process |
+| Provider task, signals, late completion | Provider on its own Exec process; owner waits on `AgentAsyncSignal`. Cancel while held: D2 cancelled and not quiescent, run stays closing; late applied reply ends the run cancelled with the applied-effect flag; unknown effect from the other task stays unknown; observer receives the native order; D2 accounting ends with zero charged and zero invalid replies |
+| Observer lifecycle | 1000 rounds of attach, start, detach mid-run, complete, drain, release, with ring wrap: no cancellation by detach, 3000 events delivered |
+| Memory | Session allocation: 4,848 bytes for the test limits, 188,528 bytes at all ceilings, returned exactly on close; D2 subscription 80 bytes. Each session scenario repeated 30 times leaves 0 bytes. Scenarios that create one child process leave 224 bytes per run, equal to a bare child process with no session (controls with and without `NP_NotifyOnDeath`/`ChildWait`); 20 full passes match 40 processes × 224 bytes within 96 bytes |
+| Stack | Whole-path high-water of the client task, painted below the frame and including libc output: 3,280–4,304 bytes per scenario, peak 4,368 bytes, including overflow (3,280) and interrupt/resume (3,344). Static frames of session functions: at most 224 bytes (`AgentSessionResume`), [session.su](../AI_context/evidence/se1/a42/session.su) |
+| D1 regressions | production (`agentsdirect`, `agentstest`) and fault pass |
+| D2 regressions | production, fault, oracles, consolidation, stall and module pass |
+
+Findings and limits:
+
+- **Platform observation (hypothesis, outside SE1):** on this image each
+  exited child process leaves 224 bytes not returned to `AvailMem`,
+  independent of agents.library and of the reaping method. Recorded for
+  the AROS side; not attributed to the session layer.
+- The D1 `missing`-library mode and the D2 `metrics` mode were not run in
+  this cycle. The existing `verify-d1.py`/`verify-d2.py` still copy a full
+  image per run; A4.2 used `run-native.py` instead. Migrating those scripts
+  is recorded, not done.
+- Stack figures are an upper bound for the client's whole path (a 512-byte
+  unpainted margin below the measuring frame sets the floor); provider and
+  helper processes were not measured.
+- **Pending, explicitly:** D3 streaming and R1 (A4.3), D4 tracked
+  operations, P3 + L1 (A4.4), 32-bit and big-endian builds, m68k and
+  constrained hardware, SMP. The missing 32-bit Linux libc only blocked a
+  host convenience build; those targets stay required.

@@ -1,0 +1,23 @@
+# SE1 A4.2 native build provenance
+pair: /home/jaime/aros-sdk/hosted-x86_64/2026-12-12-37ec9a91d0-image
+compiler: x86_64-aros-gcc (GCC) 10.5.0
+genmodule: 99d35f1ef8ed66a1eb98fdd4e901ce36ed7d270bfb820e56f7ab12895a2e20fd (/home/jaime/aros-build-sdk-37ec9a9/bin/linux-x86_64/tools/genmodule)
+source: aros-agents branch se1-a42 (this commit)
+
+# ABI: agents.library v2 built from d94b3ff (before SE1) and from this branch with the same pair
+edaef31805410127d767292becb2ed563caf64f4d0c13c637c60582cf84633d4  lib-d94b3ff/stage/Libs/agents.library
+edaef31805410127d767292becb2ed563caf64f4d0c13c637c60582cf84633d4  se1/stage/Libs/agents.library
+
+# Staged artifacts
+edaef31805410127d767292becb2ed563caf64f4d0c13c637c60582cf84633d4  stage/Libs/agents.library
+7b89bda1f8395beac2fb44f42cbadc086715827990b9f33f5a98c9d7e12587b9  stage/C/agentsdirect
+99ed460cf72b978ff8c22f9a94d48fa34d645d35fb06c07c67cebaa03252fc7b  stage/C/agentstest
+42aadae5aba6438130ac8700aae34eab2157d4120000332206492f775fdf7233  stage/C/d2direct
+0d5c855342e79c1d0e2a29ec84b79bfbd1d975043eafb21f2f2493e3748b06a7  stage/C/d2test
+6c0a8727b3cb1134d9b45ce223c7d5721d38489b49623ffd60738bec0607d03a  stage/C/se1test
+d9c76640c356e13d2c0eb05a2bd225c7f773d446b4dafb5dabdb51966eca8d8d  fault/Libs/agents.library
+997436d41c3799c72f5084c80c87c5e2b7a9a317401a78ba0d3517b9fa097ca1  fault/C/agentstest
+87ba371da893337241c648e35b58d1a4e660f5202e58e0c4779c5ddcca809742  fault/C/d2fault
+
+# Generated SDK headers d94b3ff vs this branch: differences other than the generator's source-path comment
+Only in se1/include/libraries: agents_session.h

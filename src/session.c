@@ -10,21 +10,21 @@
 enum { MAX_RUNS = 64, MAX_OPS = 64, MAX_ATTACH = 16, MAX_EVENTS = 1024,
        MAX_INTERRUPTS = 16, MIN_ID = 12, MAX_ID = 128, MAX_ANSWER = 4096 };
 
-struct Op {
+struct SessionOp {
     ULONG id;
     BOOL owned, quiescent;
     LONG outcome;
     enum AgentEffect effect;
 };
 
-struct Run {
+struct SessionRun {
     ULONG serial, state, outcome, flags, count, resumed, starter, id_bytes;
     LONG code;
-    struct Op *ops;
+    struct SessionOp *ops;
     UBYTE *id;
 };
 
-struct Interrupt {
+struct SessionInterrupt {
     ULONG serial, run, state, reason, expiry, state_version, resume_run, answer;
     ULONG id_bytes, payload_bytes;
     LONG resume_outcome;
@@ -47,8 +47,8 @@ struct AgentSession {
     UQUAD sequence;
     ULONG state_version, next_run, next_interrupt, next_attachment, attachments;
     BOOL complete, busy;
-    struct Run *runs;
-    struct Interrupt *ints;
+    struct SessionRun *runs;
+    struct SessionInterrupt *ints;
     struct AgentAttachment *atts;
     struct AgentSessionEvent *ring;
 };
@@ -89,7 +89,7 @@ static void emit(struct AgentSession *s, ULONG kind, ULONG run, ULONG detail, LO
         seq, kind, run, detail, outcome, effect, value, flags};
 }
 
-static struct Run *find_run(struct AgentSession *s, ULONG serial)
+static struct SessionRun *find_run(struct AgentSession *s, ULONG serial)
 {
     for (ULONG i = 0; serial && i < s->limits.runs; i++)
         if (s->runs[i].serial == serial)
@@ -97,10 +97,10 @@ static struct Run *find_run(struct AgentSession *s, ULONG serial)
     return NULL;
 }
 
-static struct Interrupt *find_interrupt(struct AgentSession *s, const UBYTE *id, ULONG n)
+static struct SessionInterrupt *find_interrupt(struct AgentSession *s, const UBYTE *id, ULONG n)
 {
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
-        struct Interrupt *in = &s->ints[i];
+        struct SessionInterrupt *in = &s->ints[i];
         if (in->serial && in->id_bytes == n && same(in->id, id, n))
             return in;
     }
@@ -116,7 +116,7 @@ static ULONG open_interrupts(const struct AgentSession *s, ULONG run)
     return n;
 }
 
-static ULONG pending(const struct Run *r)
+static ULONG pending(const struct SessionRun *r)
 {
     ULONG n = 0;
     for (ULONG i = 0; i < r->count; i++)
@@ -158,10 +158,10 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
 
     /* Ceilings keep every product below 2^20. */
     ULONG runs = align(sizeof(struct AgentSession));
-    ULONG ops = runs + align(l->runs * sizeof(struct Run));
-    ULONG run_ids = ops + align(l->runs * l->operations * sizeof(struct Op));
+    ULONG ops = runs + align(l->runs * sizeof(struct SessionRun));
+    ULONG run_ids = ops + align(l->runs * l->operations * sizeof(struct SessionOp));
     ULONG ints = run_ids + align(l->runs * l->id_bytes);
-    ULONG int_data = ints + align(l->interrupts * sizeof(struct Interrupt));
+    ULONG int_data = ints + align(l->interrupts * sizeof(struct SessionInterrupt));
     ULONG atts = int_data + align(l->interrupts * (l->id_bytes + l->answer_bytes));
     ULONG ring = atts + align(l->attachments * sizeof(struct AgentAttachment));
     ULONG bytes = ring + l->events * sizeof(struct AgentSessionEvent);
@@ -179,12 +179,12 @@ LONG AgentSessionOpen(struct AgentAsync *context, struct Agent *member,
     s->context = context;
     s->member = member;
     s->limits = *l;
-    s->runs = (struct Run *)(base + runs);
-    s->ints = (struct Interrupt *)(base + ints);
+    s->runs = (struct SessionRun *)(base + runs);
+    s->ints = (struct SessionInterrupt *)(base + ints);
     s->atts = (struct AgentAttachment *)(base + atts);
     s->ring = (struct AgentSessionEvent *)(base + ring);
     for (ULONG i = 0; i < l->runs; i++) {
-        s->runs[i].ops = (struct Op *)(base + ops) + i * l->operations;
+        s->runs[i].ops = (struct SessionOp *)(base + ops) + i * l->operations;
         s->runs[i].id = base + run_ids + i * l->id_bytes;
     }
     for (ULONG i = 0; i < l->interrupts; i++) {
@@ -259,9 +259,9 @@ static LONG create_run(struct AgentSession *s, const struct AgentAttachment *by,
 {
     if (n > s->limits.id_bytes || (n && !id))
         return AGENT_INVALID;
-    struct Run *free_run = NULL;
+    struct SessionRun *free_run = NULL;
     for (ULONG i = 0; i < s->limits.runs; i++) {
-        struct Run *r = &s->runs[i];
+        struct SessionRun *r = &s->runs[i];
         if (!r->serial) {
             if (!free_run)
                 free_run = r;
@@ -273,10 +273,10 @@ static LONG create_run(struct AgentSession *s, const struct AgentAttachment *by,
         return AGENT_FULL;
     if (s->next_run == ~(ULONG)0)
         return AGENT_EXHAUSTED;
-    struct Run *r = free_run;
-    struct Op *ops = r->ops;
+    struct SessionRun *r = free_run;
+    struct SessionOp *ops = r->ops;
     UBYTE *buffer = r->id;
-    *r = (struct Run){.serial = ++s->next_run, .state = AGENT_RUN_ACTIVE, .resumed = resumed,
+    *r = (struct SessionRun){.serial = ++s->next_run, .state = AGENT_RUN_ACTIVE, .resumed = resumed,
                       .starter = by ? by->serial : 0, .ops = ops, .id = buffer};
     if (n) {
         copy(r->id, id, n);
@@ -309,10 +309,10 @@ LONG AgentSessionStart(struct AgentSession *s, struct AgentAttachment *by,
     return create_run(s, by, id, id_bytes, 0, run);
 }
 
-static void finish_resumed(struct AgentSession *s, const struct Run *r)
+static void finish_resumed(struct AgentSession *s, const struct SessionRun *r)
 {
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
-        struct Interrupt *in = &s->ints[i];
+        struct SessionInterrupt *in = &s->ints[i];
         if (in->serial && in->state == AGENT_INT_CONSUMING && in->resume_run == r->serial) {
             in->state = AGENT_INT_CONSUMED;
             in->resume_outcome = (LONG)r->outcome;
@@ -322,7 +322,7 @@ static void finish_resumed(struct AgentSession *s, const struct Run *r)
     }
 }
 
-static void settle(struct AgentSession *s, struct Run *r)
+static void settle(struct AgentSession *s, struct SessionRun *r)
 {
     if (r->state != AGENT_RUN_CLOSING || pending(r))
         return;
@@ -341,9 +341,9 @@ static BOOL tracked(const struct AgentSession *s, ULONG id)
     return FALSE;
 }
 
-static void add_op(struct AgentSession *s, struct Run *r, ULONG id, BOOL owned)
+static void add_op(struct AgentSession *s, struct SessionRun *r, ULONG id, BOOL owned)
 {
-    r->ops[r->count++] = (struct Op){.id = id, .owned = owned, .outcome = AGENT_PENDING,
+    r->ops[r->count++] = (struct SessionOp){.id = id, .owned = owned, .outcome = AGENT_PENDING,
                                      .effect = AGENT_EFFECT_UNKNOWN};
     emit(s, AGENT_SE_OPERATION, r->serial, id, AGENT_PENDING, AGENT_EFFECT_UNKNOWN, 0, 0);
 }
@@ -357,7 +357,7 @@ LONG AgentSessionSubmit(struct AgentSession *s, ULONG run,
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     if (!r || r->state != AGENT_RUN_ACTIVE || !observation)
         return AGENT_INVALID;
     if (r->count == s->limits.operations)
@@ -382,7 +382,7 @@ LONG AgentSessionTrack(struct AgentSession *s, ULONG run, ULONG operation)
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     struct AgentAsyncResult result;
     if (!r || r->state != AGENT_RUN_ACTIVE || tracked(s, operation))
         return AGENT_INVALID;
@@ -398,7 +398,7 @@ LONG AgentSessionTrack(struct AgentSession *s, ULONG run, ULONG operation)
 static void close_interrupts(struct AgentSession *s, ULONG run, ULONG state)
 {
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
-        struct Interrupt *in = &s->ints[i];
+        struct SessionInterrupt *in = &s->ints[i];
         if (in->serial && in->run == run && in->state == AGENT_INT_OPEN) {
             in->state = state;
             emit(s, AGENT_SE_INTERRUPT, run, in->serial, (LONG)state, AGENT_EFFECT_UNKNOWN, 0, 0);
@@ -411,7 +411,7 @@ LONG AgentSessionComplete(struct AgentSession *s, ULONG run, ULONG outcome, LONG
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     if (!r || r->state != AGENT_RUN_ACTIVE)
         return AGENT_INVALID;
     ULONG open = open_interrupts(s, run);
@@ -434,7 +434,7 @@ LONG AgentSessionCancel(struct AgentSession *s, struct AgentAttachment *by, ULON
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     if (!r || !attachment_valid(s, by))
         return AGENT_INVALID;
     if (by && !(by->rights & AGENT_RIGHT_CANCEL_ANY) &&
@@ -464,14 +464,14 @@ LONG AgentSessionRelease(struct AgentSession *s, ULONG run)
     LONG status = entry(s, TRUE);
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     if (!r)
         return AGENT_INVALID;
     if (r->state != AGENT_RUN_FINISHED)
         return AGENT_BUSY;
     r->serial = 0;
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
-        struct Interrupt *in = &s->ints[i];
+        struct SessionInterrupt *in = &s->ints[i];
         if (in->serial && in->state != AGENT_INT_OPEN && in->state != AGENT_INT_CONSUMING &&
             !retained(s, in->run) && !retained(s, in->resume_run))
             in->serial = 0;
@@ -489,18 +489,18 @@ LONG AgentSessionInterrupt(struct AgentSession *s, ULONG run, const UBYTE *id, U
     LONG status = entry(s, FALSE); /* allowed from a strategy callback */
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     if (!r || r->state != AGENT_RUN_ACTIVE || id_bytes > s->limits.id_bytes ||
         (id_bytes && (!id || find_interrupt(s, id, id_bytes))))
         return AGENT_INVALID;
     if (s->next_interrupt == ~(ULONG)0)
         return AGENT_EXHAUSTED;
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
-        struct Interrupt *in = &s->ints[i];
+        struct SessionInterrupt *in = &s->ints[i];
         if (in->serial)
             continue;
         UBYTE *ib = in->id, *pb = in->payload;
-        *in = (struct Interrupt){.serial = ++s->next_interrupt, .run = run,
+        *in = (struct SessionInterrupt){.serial = ++s->next_interrupt, .run = run,
                                  .state = AGENT_INT_OPEN, .reason = reason, .expiry = expiry,
                                  .state_version = s->state_version, .id = ib, .payload = pb};
         if (id_bytes) {
@@ -516,7 +516,7 @@ LONG AgentSessionInterrupt(struct AgentSession *s, ULONG run, const UBYTE *id, U
     return AGENT_FULL;
 }
 
-static BOOL answer_matches(const struct Interrupt *in, const struct AgentSessionAnswer *a)
+static BOOL answer_matches(const struct SessionInterrupt *in, const struct AgentSessionAnswer *a)
 {
     return in->answer == a->status && in->payload_bytes == a->payload_bytes &&
            same(in->payload, a->payload, a->payload_bytes);
@@ -538,7 +538,7 @@ LONG AgentSessionResume(struct AgentSession *s, struct AgentAttachment *by,
     if (by && !(by->rights & AGENT_RIGHT_RESUME))
         return AGENT_DENIED;
 
-    struct Interrupt *found[MAX_INTERRUPTS];
+    struct SessionInterrupt *found[MAX_INTERRUPTS];
     for (ULONG i = 0; i < count; i++) {
         const struct AgentSessionAnswer *a = &answers[i];
         if ((a->status != AGENT_ANSWER_RESOLVED && a->status != AGENT_ANSWER_CANCELLED) ||
@@ -587,7 +587,7 @@ LONG AgentSessionResume(struct AgentSession *s, struct AgentAttachment *by,
     if (status != AGENT_OK)
         return status;
     for (ULONG i = 0; i < count; i++) {
-        struct Interrupt *in = found[i];
+        struct SessionInterrupt *in = found[i];
         in->state = AGENT_INT_CONSUMING;
         in->resume_run = *run;
         in->answer = answers[i].status;
@@ -612,7 +612,7 @@ LONG AgentSessionStateChanged(struct AgentSession *s, ULONG *version)
     return AGENT_OK;
 }
 
-static void quiesce(struct AgentSession *s, struct Run *r, struct Op *op, LONG outcome,
+static void quiesce(struct AgentSession *s, struct SessionRun *r, struct SessionOp *op, LONG outcome,
                     enum AgentEffect effect)
 {
     op->quiescent = TRUE;
@@ -641,11 +641,11 @@ LONG AgentSessionPump(struct AgentSession *s)
         return AGENT_FAILED_UNKNOWN_EFFECT;
 
     for (ULONG i = 0; i < s->limits.runs; i++) {
-        struct Run *r = &s->runs[i];
+        struct SessionRun *r = &s->runs[i];
         if (!r->serial || r->state == AGENT_RUN_FINISHED)
             continue;
         for (ULONG j = 0; j < r->count; j++) {
-            struct Op *op = &r->ops[j];
+            struct SessionOp *op = &r->ops[j];
             struct AgentAsyncResult result;
             if (op->quiescent)
                 continue;
@@ -685,7 +685,7 @@ LONG AgentSessionSnapshot(struct AgentSession *s, struct AgentSessionSnapshot *o
     return AGENT_OK;
 }
 
-static void run_info(const struct Run *r, struct AgentRunInfo *out)
+static void run_info(const struct SessionRun *r, struct AgentRunInfo *out)
 {
     *out = (struct AgentRunInfo){r->serial, r->state, r->outcome, r->code, r->flags, r->count,
                                  pending(r), r->resumed, r->starter, r->id, r->id_bytes};
@@ -714,7 +714,7 @@ LONG AgentSessionRunInfo(struct AgentSession *s, ULONG run, struct AgentRunInfo 
     LONG status = entry(s, FALSE);
     if (status != AGENT_OK)
         return status;
-    struct Run *r = find_run(s, run);
+    struct SessionRun *r = find_run(s, run);
     if (!r || !out)
         return AGENT_INVALID;
     run_info(r, out);
@@ -732,7 +732,7 @@ LONG AgentSessionInterruptAt(struct AgentSession *s, UQUAD sequence, ULONG index
     if (sequence != s->sequence)
         return AGENT_SESSION_STALE;
     for (ULONG i = 0; i < s->limits.interrupts; i++) {
-        const struct Interrupt *in = &s->ints[i];
+        const struct SessionInterrupt *in = &s->ints[i];
         if (in->serial && !index--) {
             *out = (struct AgentInterruptInfo){in->serial, in->run, in->state, in->reason,
                 in->expiry, in->state_version, in->resume_run, in->resume_outcome, in->answer,

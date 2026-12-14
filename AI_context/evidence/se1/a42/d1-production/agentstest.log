@@ -1,0 +1,20 @@
+D1 mode=library
+METRIC module_free_before=266179056 module_free_open=266155200
+PASS construction refusal and retry free_before=266155200 free_after=266155200
+PASS objective traces, isolation, refusal, reentry, wrong task, stop, failure and reuse
+PASS TypeOfMem mediated flags=38149
+METRIC hz=200 timer_pair_ticks=0 steps=10000000 cycles=2000000
+METRIC sample=0 step_ticks=28 lifecycle_ticks=71
+METRIC sample=1 step_ticks=30 lifecycle_ticks=70
+METRIC sample=2 step_ticks=31 lifecycle_ticks=71
+METRIC sample=3 step_ticks=30 lifecycle_ticks=72
+METRIC sample=4 step_ticks=30 lifecycle_ticks=73
+METRIC sample=5 step_ticks=30 lifecycle_ticks=72
+METRIC sample=6 step_ticks=30 lifecycle_ticks=72
+METRIC sample=7 step_ticks=30 lifecycle_ticks=71
+METRIC sample=8 step_ticks=31 lifecycle_ticks=72
+METRIC free_zero=266154688 free_one=266154576 free_64=266147520 free_released=266154688
+PASS timed dispatch, dormant instances and repeated create/destroy
+METRIC module_free_first_close=266178832 module_free_warm_open=266154976 module_free_second_close=266178832
+PASS deferred expunge, close, disk reopen and second expunge
+D1 COMPLETE

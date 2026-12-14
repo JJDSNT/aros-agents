@@ -1,0 +1,5 @@
+D2 mode=library
+METRIC module_free_before=266165152 module_free_open=266141296
+PASS shared open, interleaved D1/D2, deferred expunge, last-close removal and D2 reopen
+METRIC module_free_after=266165152
+D2 COMPLETE

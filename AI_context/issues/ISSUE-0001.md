@@ -1,9 +1,9 @@
 # ISSUE-0001 — Agents Express (SE1–SE2)
 
-Status: A3 and B1 approved; A4.1 host model in review (2026-12-13). Owner authorized the start of
+Status: A4.1 accepted (Linux-host scope); A4.2 native hosted x86_64 done for review (2026-12-13). Owner authorized the start of
 SE1 with the audit and this tracker on 2026-12-13, before Passarela Express
-E3 completed. A4.1 (interface, Linux-host model, unit tests) is authorized; no ABI change
-or AROS build is authorized yet.
+E3 completed. A4.2 (native hosted x86_64 qualification) is authorized; no ABI change is
+authorized.
 Created: 2026-12-13
 
 ## Objective
@@ -40,8 +40,10 @@ SE3–SE7 inform design only and are not implementation scope.
 | A1 | Critical audit of D1–D4 against SE1–SE2 and the SE1–SE7 trajectory | Draft: [SE1 foundation audit](../../docs/se1-foundation-audit.md) |
 | A2 | Owner review of audit findings and open decisions (below) | Done 2026-12-13: D-1 to D-5 approved with refinements |
 | A3 | Bounded SE1 proposal: chosen layer, contracts, non-goals, acceptance and regression criteria | Approved 2026-12-13 with refinements: [SE1 proposal](../../docs/se1-proposal.md) |
-| A4.1 | Session interface, Linux-host model and unit tests | Done for review: `include/libraries/agents_session.h`, `src/session.c`, `tests/session/host.c`, `scripts/check-session-host.sh`; [host log](../evidence/se1/a41-host.log) |
-| A4.2–A4.4 | Native hosted probe, D3 streaming and R1, P3+L1 storage proposal | Not authorized |
+| A4.1 | Session interface, Linux-host model and unit tests | Accepted 2026-12-13 within its Linux-host scope: `include/libraries/agents_session.h`, `src/session.c`, `tests/session/host.c`, `scripts/check-session-host.sh`; [host log](../evidence/se1/a41-host.log) |
+| A4.2 | Native hosted x86_64 qualification and D1/D2 regressions | Done for review: [result](../../docs/se1-proposal.md#a42-result-native-hosted-x86_64), [evidence](../evidence/se1/a42/) |
+| A4.3–A4.4 | D3 streaming and R1; P3+L1 storage proposal | Not authorized |
+| Pending targets | D3, D4, 32-bit, big-endian, m68k, constrained hardware, SMP | Explicitly pending; not removed |
 | B1 | SE2 protocol pin: AG-UI revision, event subset, transport, client choice and licenses | Approved 2026-12-13 with refinements: [SE2 protocol pin](../../docs/se2-protocol-pin.md) — AG-UI 1.0 at `c19baf7`, `@ag-ui/client` 1.0.5 primary client |
 | B2 | SE2 adapter, independent client qualification and failure paths | Not authorized |
 
@@ -72,6 +74,8 @@ Owner, 2026-12-13: A3 and B1 approved with these refinements.
 
 Proceed with A4.1. The host model is an intermediate step, not evidence of native AROS compatibility.
 
+Owner, 2026-12-13: A4.1 accepted within its Linux-host scope; proceed with A4.2 in a registered worktree and build. Native qualification must establish actual compatibility (task ownership, signals, observer lifecycle, cancellation, quiescence, cleanup, memory and stack, late completions and unknown effects, SDK build, unchanged ABI, D1/D2 regressions). D3, D4, 32-bit and big-endian stay explicit pending items. mcp_json reuse approved with pinned provenance and license attribution, independent of mcp.library at runtime.
+
 ## Log
 
 - 2026-12-13: Tracker created. Repository and siblings synchronized;
@@ -81,3 +85,4 @@ Proceed with A4.1. The host model is an intermediate step, not evidence of nativ
 
 - 2026-12-13: Owner confirmed R2 sequencing: qualify SE2 with a minimal replaceable HTTP/SSE listener, recording requirements and reusable code; after SE2, pursue http.library as the next engineering objective in aros-sapience (S26), followed by Agents integration. No new SE2 gate or implementation authorization is introduced by this decision.
 - 2026-12-13: A4.1. Pinned AG-UI 1.0 prose read: no client cancel request (`lifecycle.mdx`, "Cancelled runs"; abandoning a stream is truncation), no SSE stream resumption (`http-sse.mdx`); conformance streams exist under `spec/1.0/conformance/`. Dojo `LICENSE` is MIT. JSON audit: aros-mcp `src/core/mcp_json.{c,h}` (MIT, strict, bounded, non-allocating, not incremental); aros-inference has none. Session layer interface and implementation written on the public D2 vectors only (no core change). `scripts/check-session-host.sh` runs the real `src/async.c` with the session layer under Exec shims, ASan/UBSan: 7 scenarios pass (attach/observe/detach, cancel rights and late/unknown effects, ring overflow and resync, interrupt/resume with one invocation and duplicate detection, expiry/partial/stale, cancel withdrawing interrupts, limits/pin/reentry/wrong task/tracked release/teardown); 7 mutants rejected. D1 and D2 host checks still pass. A 32-bit host build was not possible (no 32-bit libc on this host). [Log](../evidence/se1/a41-host.log)
+- 2026-12-13: A4.2. Registered `~/aros-agents-se1-claude` (branch `se1-a42`) and `~/aros-build-agents-se1-claude` in `~/aros-sdk/WORKSPACES.md` (`273df2c`). Pair `2026-12-12-37ec9a91d0-image`. agents.library v2 from `d94b3ff` and from this branch is byte-identical (ABI unchanged). Native build exposed an Exec `struct Interrupt` name clash (fixed by renaming internal types). Scenarios moved to `tests/session/scenarios.inc`, shared by host and native clients. New `scripts/build-session.sh` and `scripts/run-native.py` (overlay guests, no image copies). Native results: 7 shared scenarios plus provider-task/late-completion and observer churn pass; session memory returns exactly (0 bytes over 30 repetitions per scenario); 224 bytes per exited child process attributed to the platform by controls; stack peak 4,368 bytes whole path, 224 bytes largest static frame; D1 production/fault and D2 production/fault/oracles/consolidation/stall/module pass. Not run: D1 missing, D2 metrics. [Evidence](../evidence/se1/a42/)
