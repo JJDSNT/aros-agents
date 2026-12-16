@@ -20,6 +20,14 @@ SE2 is the Express delivery gate. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity
 
 Before starting, reconcile this plan with [delivery roadmap](delivery-roadmap.md), [providers](providers.md) and current implementation; choose concrete increments and qualification targets based on evidence.
 
+## SE3 — A2UI research note (deferred)
+
+Feelin is a historical native Amiga GUI framework with an AROS/x86 port reported in 2005. Its original declarative XML object/application construction, extensible classes and CSS styling make it a relevant candidate for future A2UI research alongside Zune. See the [original project](https://www.feelin.fr/) and [source distributions](https://feelin.fr/download/).
+
+At the SE3 review, consider a Zune renderer, recovery and modernization of Feelin with native A2UI support, or a shared protocol core with separate native renderers. Evaluate reuse of existing native classes through explicit A2UI catalogs, including agent-interaction components where appropriate. Compare actual source availability, licensing, current AROS build compatibility, incremental updates, data binding, event handling, authorization and object lifecycle. The historical AROS port's presence in upstream Git history is unconfirmed; no current native build or A2UI compatibility has been demonstrated.
+
+This is a preserved research option, not an architecture selection, dependency, implementation commitment or change to SE2 acceptance. Feelin recovery remains an open question; Agents Express continues through SE2 unchanged.
+
 ## Design review and reuse discipline
 
 SE1 begins with a critical audit, not unconditional reuse. Evaluate existing D1–D4 contracts and implementations against the SE1–SE7 architecture and actual evidence, including known qualification gaps and application findings. Preserve sound native mechanisms and optional dependencies. Correct or refactor evidenced design defects that compromise the Express foundation or its architectural extensibility; document alternatives, impact, regression criteria and obtain owner review for material changes. Prior acceptance is evidence within its qualified scope, not proof of universal correctness. Avoid sunk-cost reasoning, speculative rewrites and implementing SE3–SE7 early. Structural corrections necessary for SE1–SE2 are in scope; future functionality is not. Maintain operational state, internal issues and evidence in AI_context.
