@@ -10,11 +10,10 @@ with [Inference Express](https://github.com/JJDSNT/aros-inference/blob/main/docs
 and the [Sapience joint gate](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md#owner-direction--kitty-as-the-joint-express-reference-product-2026-12-16).
 SE1 remains closed. The [proposed joint execution roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md)
 requires J0 closure of existing Inference work before new joint implementation.
-SE2's AG-UI objective, approved pin and independent-peer acceptance remain;
-KITTY's primary delivery is a direct native Agents client; it may also
-be used experimentally to validate AG-UI. SE2 and native product acceptance
-remain separate; a protocol demo does not prove native product robustness,
-and native acceptance does not prove AG-UI conformance. Keep SE3–SE7 and all accepted
+SE2's AG-UI objective, approved pin and independent-peer acceptance remain
+on the general roadmap but are deferred beyond this Express. KITTY's
+sole delivery path here is direct native Agents integration; no AG-UI
+endpoint, consumer experiment or protocol qualification. Keep SE2–SE7 and all accepted
 evidence; do not implement them prematurely.
 
 Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT/aros-kitt/blob/main/docs/agents-integration.md)):
@@ -37,8 +36,7 @@ Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT
    and voice generations; ensure stop, provider quiescence and late
    results cannot produce stale speech. Do not duplicate STT/TTS, history
    or model ownership in Agents.
-4. Independently implement SE2 with the pinned AG-UI 1.0 codec and session mapping; qualify the shared libwebsockets HTTP/SSE transport and independent peer. Use experimental KITTY AG-UI consumption to compare with its direct native path, without requiring SE2 for native product integration or shipment. Use explicit authenticated cancel, disconnect/observe semantics and bounded queues; do not duplicate a general HTTP engine.
-5. Prove one bounded, real KITTY native tool path (typed proposal,
+4. Prove one bounded, real KITTY native tool path (typed proposal,
    validation, deterministic authorization, execution/result, denial,
    cancellation/unknown effect). The scalar D1/D2 observation/action
    contract and D3 text are not a generic structured tool API. Add only
@@ -61,7 +59,7 @@ Audit accepted D1–D4 capabilities before implementation. Reuse native identity
 
 Acceptance: native test client can attach to a run, observe correlated events/state, cancel and detach without accidental authorization or cancellation. Qualify resource bounds, cleanup and errors; document any remaining platform limitations.
 
-## SE2 — Agent Interaction Layer (AG-UI)
+## SE2 — Agent Interaction Layer (AG-UI; deferred outside this Express)
 
 Pin protocol version and supported event subset. Implement optional, independently buildable adapter in this repository, using native APIs rather than embedding HTTP/SSE in the runtime ABI. Map run start/end/error, text deltas, tool requests/results and state snapshots; qualify streaming, cancellation and bounded human interaction. Define disconnect/reconnect behavior, queue limits, stale events, approval correlation, authentication and authorization boundaries. Tool requests do not grant permission to execute. Do not claim durable replay unless implemented.
 
@@ -69,7 +67,7 @@ Acceptance: independent external AG-UI client demonstrates a native AROS agent r
 
 ## Delivery boundary and ownership
 
-Robust direct-native KITTY is the joint product delivery gate. SE2 retains its independent interoperability objective and separate acceptance. KITTY may be used as an experimental AG-UI validation client in addition to the pinned independent peer; neither the experiment nor SE2 transport is a native-product prerequisite. Inference E7 OpenAI-compatible serving is independent of this agent interaction endpoint. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
+Robust direct-native KITTY is the sole joint product delivery gate. SE2 retains its independent interoperability objective and separate future acceptance; its endpoint, independent-peer qualification and any experimental KITTY AG-UI client are deferred outside this Express. Inference E7 OpenAI-compatible serving is independent of this agent interaction endpoint. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
 
 Before starting, reconcile this plan with [delivery roadmap](delivery-roadmap.md), [providers](providers.md) and current implementation; choose concrete increments and qualification targets based on evidence.
 
@@ -87,4 +85,4 @@ SE1 begins with a critical audit, not unconditional reuse. Evaluate existing D1�
 
 ## R2 — shared HTTP follow-up
 
-Historical owner decision (2026-12-13, before KITTY redirection): retain a minimal, decoupled and replaceable HTTP/SSE listener for SE2 qualification; do not block Agents Express on http.library. Capture transport requirements, qualification evidence and potential reusable code for S26. After SE2, http.library is the next Sapience engineering objective, initially developed in aros-sapience; subsequent Agents integration should replace the provisional transport where qualified. This does not extend the SE2 interoperability milestone or authorize implementation beyond existing review gates; review sequencing under the new native KITTY direction and later transport decisions. The later owner-approved libwebsockets port is the shared transport direction; the proposed joint plan requires qualification of HTTP/SSE client/server in that port rather than a duplicate HTTP engine. The temporary listener decision is historical; review this transport change without changing the AG-UI pin. See [joint roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md) and [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md).
+Historical owner decision (2026-12-13, before KITTY redirection): retain a minimal, decoupled and replaceable HTTP/SSE listener for SE2 qualification; do not block Agents Express on http.library. Capture transport requirements, qualification evidence and potential reusable code for S26. After SE2, http.library is the next Sapience engineering objective, initially developed in aros-sapience; subsequent Agents integration should replace the provisional transport where qualified. This does not extend the SE2 interoperability milestone or authorize implementation beyond existing review gates; review sequencing under the new native KITTY direction and later transport decisions. The later owner-approved libwebsockets port is the shared transport direction; the deferred SE2 plan will require qualification of HTTP/SSE client/server in that port rather than a duplicate HTTP engine; no transport work is in this native Express. The temporary listener decision is historical; review this transport change without changing the AG-UI pin. See [joint roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md) and [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md).
