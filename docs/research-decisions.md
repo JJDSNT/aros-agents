@@ -12,12 +12,16 @@ Status: incubation. This register separates established project constraints from
 - SE1 accepted and closed (owner decision, 2026-12-14) within its documented hosted x86_64 scope; A4.4 implementation decisions approved ([record](se1-a44-storage-proposal.md#86-acceptance-2026-12-14)). One model per cognitive context, up to eight per D2 context; external provider limits are recorded, not embedded.
 - API and ABI are not frozen (owner decision, 2026-12-14). Accepting a milestone means its functionality is implemented and qualified, not that its interfaces or vector offsets are permanent. Interfaces may change when architecturally justified; generated headers, SDKs and version information stay consistent; affected consumers, including those in sibling projects, are rebuilt and run against the new interfaces, coordinated with their owners; accepted functionality keeps regression coverage; historical pinned qualification sets stay intact as reproducible evidence. Agents keeps its own headers, SDKs, documentation and functional qualification consistent and documents each interface change; Agents' own consumers (its tests and adapters) are rebuilt and requalified by Agents. Downstream projects adapt and qualify their integrations in their own next iteration: Agents does not maintain downstream clients, does not carry their qualification as a follow-up, and creates no cross-project blockers. Applies until the owner explicitly freezes the API and ABI.
 
+- Owner direction (2026-12-17): future Agent Skills support and agent persistence are functional requirements. Agents owns skill activation/authorization, while optional MCP Skills transport remains independent. Preserve `MODELS:` as the existing shared model-location contract. Evaluate `AGENTS:`, `SKILLS:` and `MCPS:` as natural native assigns; their exact contracts and the persistent agent format remain explicitly undecided. No requirement for a single store, daemon or new Express feature. [Scope and open choices](skills-and-persistence.md).
+
 ## Open hypotheses and closure criteria
 | Question | Alternatives | Evidence required |
 |---|---|---|
 | Agent semantics | goal-oriented contract vs generic actor | meaningful advantage over direct Exec baseline |
 | Core boundary | minimal operations vs richer runtime | correctness, duplication and unused-feature cost |
 | Hosting | library/service/hybrid | ownership, task death, memory and latency |
+| Persistence | files/documents, embedded database, journal/checkpoint or hybrid; placement and representation open | recovery, migration, concurrency, inspectability, portability, measured cost |
+| Logical locations | AGENTS:, SKILLS:, MCPS:; single or multiple roots, private sources | deterministic discovery and placement, duplicate/offline roots, independent startup |
 | Identity | private handles/scoped registry/persistent identity | stale references, attachment and restart |
 | Concurrency | serialized/interleaved/concurrent/cooperative | race, reentrancy, deadlock and fairness tests |
 | Providers | shared operational substrate vs separate contracts | typed semantics and cancellation without duplication |

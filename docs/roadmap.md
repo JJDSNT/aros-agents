@@ -4,6 +4,17 @@ R0: audit candidates, pin revisions, identify reuse and measure minimal builds. 
 
 Open decisions: C versus C++ subset, allocation, ownership, provider contracts, context, storage, identity, policy, scheduling, protocol versions, distribution and license. No upstream code or mandatory dependency approved. Independent of aros-mcp milestones.
 
+## Agent Skills and persistent agents (owner direction, 2026-12-17)
+
+Support for Agent Skills and persistent agents is a future functional
+requirement within R4, coordinated with the existing Sapience SE5
+persistence/proactivity workstream. The persistent representation is explicitly
+open. `MODELS:` remains the established model contract; `AGENTS:`, `SKILLS:`
+and `MCPS:` are candidate native logical locations (not frozen contracts).
+See [Skills, persistence and logical locations](skills-and-persistence.md)
+for scope, boundaries and qualification. No new delivery number, mandatory
+daemon, runtime or change to approved Express scope.
+
 ## Additional research gates
 
 Before committing to an ABI, compare minimal loop and optional orchestration, context and memory providers, artifact references and bounded event delivery. Investigate durability separately from session persistence; evaluate task quality separately from correctness and footprint. See [evaluation](evaluation.md) and [durable execution](durable-execution.md). Existing milestone ordering remains provisional; no new mandatory dependencies.

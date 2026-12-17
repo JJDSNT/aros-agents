@@ -49,3 +49,15 @@ A4.4 implemented and qualified on hosted x86_64 (2026-12-14), for owner review: 
 ## Express redirection — KITTY (2026-12-16)
 
 Owner direction supersedes the earlier pending SE2-only plan: robust native agent-backed KITTY is the reference product for both Agents and Inference Express. See the [revised Express roadmap](../docs/express-roadmap.md) and [joint Sapience gate](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md#joint-functional-acceptance). SE1 remains accepted; SE2's approved AG-UI pin remains, implementation pending. The [proposed joint roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md) now records the owner's clarified direction: direct native KITTY product delivery only; defer SE2 endpoint, independent-peer qualification and experimental KITTY AG-UI consumption outside this Express. Preserve the approved pin and research for later review. J0 precedes joint implementation. Next planning increment: reconcile D3 with the current Inference SDK (ChatML generation options, model/session and resource lifecycle), derive concrete native text/voice/action acceptance from KITTY, then review bounded implementation proposals with the owner. Preserve all prior evidence and standalone applications. No code, ABI or test execution is claimed by this record.
+
+
+## Owner direction — Skills and persistence (2026-12-17)
+
+Record future support for Agent Skills and persistent agents in R4, coordinated
+with Sapience SE5. Keep the persistence format, layout and hosting mechanism
+open. Preserve the established `MODELS:` contract; evaluate `AGENTS:`,
+`SKILLS:` and `MCPS:` as candidate logical roots. See the
+[scope and decisions](../docs/skills-and-persistence.md). Optional MCP Skills
+transport is tracked separately by aros-mcp; no mandatory dependency or
+change to the direct-native KITTY gate. Documentation only; no implementation
+or qualification started.
