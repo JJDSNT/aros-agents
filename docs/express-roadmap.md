@@ -1,6 +1,55 @@
 # Agents Express
 
-Status: **SE1 accepted and closed on 2026-12-14** within its documented qualification scope (hosted x86_64; [SE1 record](se1-proposal.md#se1-acceptance-2026-12-14), tracked in [ISSUE-0001](../AI_context/issues/ISSUE-0001.md)). SE2 is pending and not started; its [protocol pin](se2-protocol-pin.md) is a draft. Originally planned for review after Passarela Express. The [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md) preserves SE1–SE7. Agents Express ends at SE2. Existing delivery roadmap and native contracts remain authoritative.
+Status: **SE1 accepted and closed on 2026-12-14** within its documented qualification scope (hosted x86_64; [SE1 record](se1-proposal.md#se1-acceptance-2026-12-14), tracked in [ISSUE-0001](../AI_context/issues/ISSUE-0001.md)). SE2 is pending and not started; its [protocol pin](se2-protocol-pin.md) is a draft. Originally planned for review after Passarela Express. The [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md) preserves SE1–SE7. The 2026-12-16 KITTY direction below supersedes the prior Express cutoff at SE2. Existing delivery roadmap and native contracts remain authoritative.
+
+## Owner direction — Agents Express for robust KITTY (2026-12-16)
+
+[KITTY](https://github.com/JJDSNT/aros-kitt) is the reference application
+and the primary acceptance target for this Express cycle, coordinated
+with [Inference Express](https://github.com/JJDSNT/aros-inference/blob/main/docs/roadmap.md#inference-express--kitty-reference-delivery)
+and the [Sapience joint gate](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md#owner-direction--kitty-as-the-joint-express-reference-product-2026-12-16).
+SE1 remains closed. SE2's AG-UI objective, draft pin and independent-peer
+acceptance are retained as an interoperability milestone, not a
+prerequisite for robust native KITTY. Reassess its scheduling separately.
+The previous protocol-only Express cutoff is superseded; keep SE3–SE7
+and all accepted evidence; do not implement them prematurely.
+
+Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT/aros-kitt/blob/main/docs/agents-integration.md)):
+
+1. Requalify D3 and SE1 against the **current matched Inference SDK** and
+   representative chat model. D3 pins v4 and lacks the current v6
+   generation option used by ChatML (parse-special). Compare direct and
+   agent-backed generation before extending the experimental SDK; preserve
+   legacy/default paths and backend neutrality. Validate bounded prompt
+   fragments, streamed UTF-8, retention/acknowledgement and real history
+   reuse with the application-owned policy, no second language model.
+2. Qualify one native session with multiple runs and reliable lifecycle:
+   output/order, state snapshots/resync, cancellation and quiescence,
+   reset/detach/restart, bounded storage, memory pressure, errors and
+   repeated operation. Use the linked SE1 layer and public native vectors
+   first, not HTTP or a mandatory host daemon.
+3. Establish native composition with existing Inference voice services;
+   the application/controller owns audio and speech, the Agents library
+   owns native operation/cognition/authority. Correlate run, operation
+   and voice generations; ensure stop, provider quiescence and late
+   results cannot produce stale speech. Do not duplicate STT/TTS, history
+   or model ownership in Agents.
+4. Prove one bounded, real KITTY native tool path (typed proposal,
+   validation, deterministic authorization, execution/result, denial,
+   cancellation/unknown effect). The scalar D1/D2 observation/action
+   contract and D3 text are not a generic structured tool API. Add only
+   necessary generic typed capability mediation from actual evidence;
+   never interpret raw generated text as a privileged command. D4
+   tracked operations and richer MCP use remain work items, activated
+   if concretely demanded by the reference product.
+
+Acceptance uses the actual KITTY text/voice/authorized-action scenario
+and [joint criteria](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md#joint-functional-acceptance),
+with D1–D4/SE1 native regressions, no-inference/no-MCP deterministic
+controls and exact matched dependency revisions. Report remaining
+limitations including endianness/platform qualification separately.
+This is delivery direction, not approval of ABI changes or implementation
+start; no new milestone number is assigned.
 
 ## SE1 — Agent Environment Foundation
 
@@ -16,7 +65,7 @@ Acceptance: independent external AG-UI client demonstrates a native AROS agent r
 
 ## Delivery boundary and ownership
 
-SE2 is the Express delivery gate. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside this gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
+Robust native KITTY is the revised Express gate. SE2 (AG-UI) retains its independent protocol objective and is not required for this gate. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
 
 Before starting, reconcile this plan with [delivery roadmap](delivery-roadmap.md), [providers](providers.md) and current implementation; choose concrete increments and qualification targets based on evidence.
 
@@ -26,12 +75,12 @@ Feelin is a historical native Amiga GUI framework with an AROS/x86 port reported
 
 At the SE3 review, evaluate Zune and recovery/modernization of Feelin with native A2UI support initially as independent alternatives. Feelin's potentially greater declarative and dynamic composition flexibility is a motivation for investigating it, not an established comparative result. Only after assessing each toolkit's capabilities should a shared protocol core be considered, where evidence supports reuse without constraining either toolkit. Protocol parsing, validation, data models and event processing may be candidates for sharing; native object creation, layout, styling, incremental rendering and catalogs may remain toolkit-specific. Do not assume equivalent graphical capabilities or require a common graphical abstraction. Preserving each toolkit's native flexibility takes precedence over code reuse; different catalogs and supported capabilities are legitimate outcomes. Evaluate reuse of existing native classes through explicit A2UI catalogs, including agent-interaction components where appropriate. Compare actual source availability, licensing, current AROS build compatibility, incremental updates, data binding, event handling, authorization and object lifecycle. The historical AROS port's presence in upstream Git history is unconfirmed; no current native build or A2UI compatibility has been demonstrated.
 
-This is a preserved research option, not an architecture selection, dependency, implementation commitment or change to SE2 acceptance. Feelin recovery remains an open question; Agents Express continues through SE2 unchanged.
+This is a preserved research option, not an architecture selection, dependency, implementation commitment or change to SE2 acceptance. Feelin recovery remains an open question; The SE2 protocol milestone itself remains unchanged.
 
 ## Design review and reuse discipline
 
-SE1 begins with a critical audit, not unconditional reuse. Evaluate existing D1–D4 contracts and implementations against the SE1–SE7 architecture and actual evidence, including known qualification gaps and application findings. Preserve sound native mechanisms and optional dependencies. Correct or refactor evidenced design defects that compromise the Express foundation or its architectural extensibility; document alternatives, impact, regression criteria and obtain owner review for material changes. Prior acceptance is evidence within its qualified scope, not proof of universal correctness. Avoid sunk-cost reasoning, speculative rewrites and implementing SE3–SE7 early. Structural corrections necessary for SE1–SE2 are in scope; future functionality is not. Maintain operational state, internal issues and evidence in AI_context.
+SE1 begins with a critical audit, not unconditional reuse. Evaluate existing D1–D4 contracts and implementations against the SE1–SE7 architecture and actual evidence, including known qualification gaps and application findings. Preserve sound native mechanisms and optional dependencies. Correct or refactor evidenced design defects that compromise the Express foundation or its architectural extensibility; document alternatives, impact, regression criteria and obtain owner review for material changes. Prior acceptance is evidence within its qualified scope, not proof of universal correctness. Avoid sunk-cost reasoning, speculative rewrites and implementing SE3–SE7 early. Structural corrections necessary for the native KITTY gate and accepted foundations are in scope; future functionality is not. Maintain operational state, internal issues and evidence in AI_context.
 
 ## R2 — shared HTTP follow-up
 
-Owner decision (2026-12-13): retain a minimal, decoupled and replaceable HTTP/SSE listener for SE2 qualification; do not block Agents Express on http.library. Capture transport requirements, qualification evidence and potential reusable code for S26. After SE2, http.library is the next Sapience engineering objective, initially developed in aros-sapience; subsequent Agents integration should replace the provisional transport where qualified. This does not extend the SE2 gate or authorize implementation beyond existing review gates. See [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md).
+Historical owner decision (2026-12-13, before KITTY redirection): retain a minimal, decoupled and replaceable HTTP/SSE listener for SE2 qualification; do not block Agents Express on http.library. Capture transport requirements, qualification evidence and potential reusable code for S26. After SE2, http.library is the next Sapience engineering objective, initially developed in aros-sapience; subsequent Agents integration should replace the provisional transport where qualified. This does not extend the SE2 interoperability milestone or authorize implementation beyond existing review gates; review sequencing under the new native KITTY direction and later transport decisions. See [Sapience master roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md).
