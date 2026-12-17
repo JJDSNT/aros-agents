@@ -56,7 +56,7 @@ accepted and ignored. `parentRunId` is recorded, not interpreted.
 
 ## Transport
 
-Planning refinement (2026-12-16; owner review pending): the [joint KITTY roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md) proposes the qualified aros-websockets/libwebsockets HTTP/SSE client/server transport instead of a private temporary HTTP engine, following the later shared port direction. The listener and http.library sequencing below are historical decisions to reconcile at implementation review; the approved protocol pin, codec/session separation, input/event subset and cancel/disconnect semantics are unchanged. The actual KITTY native client is additionally required in the proposed joint acceptance.
+Planning refinement (2026-12-16; owner review pending): the [joint KITTY roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md) proposes the qualified aros-websockets/libwebsockets HTTP/SSE client/server transport instead of a private temporary HTTP engine, following the later shared port direction. The listener and http.library sequencing below are historical decisions to reconcile at implementation review; the approved protocol pin, codec/session separation, input/event subset and cancel/disconnect semantics are unchanged. The native KITTY product uses direct Agents APIs. It may additionally serve as an experimental AG-UI client for practical SE2 validation/comparison; this does not replace independent pinned-peer conformance and is not a native-product dependency.
 
 - HTTP/1.1 `POST` with `RunAgentInput` JSON, response
   `text/event-stream` (the encoder's SSE media type). Other `Accept`
