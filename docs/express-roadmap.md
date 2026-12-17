@@ -16,6 +16,8 @@ sole delivery path here is direct native Agents integration; no AG-UI
 endpoint, consumer experiment or protocol qualification. Keep SE2–SE7 and all accepted
 evidence; do not implement them prematurely.
 
+The [Sapience Voice Express](https://github.com/JJDSNT/aros-sapience/blob/main/docs/voice-express-roadmap.md) is the authoritative cross-project voice workstream. Recover VO12/VO13: Agents provides the optional reusable conversational capability consumed by KITTY, including perception and actuation through native Voice adapters. No voice dependency in the minimal Agents path, no new service or ABI by decree. VE3–VE5 map to the Agents contribution; VE6/VE7 prove and qualify consumption.
+
 Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT/aros-kitt/blob/main/docs/agents-integration.md)):
 
 1. Requalify D3 and SE1 against the **current matched Inference SDK** and
@@ -24,18 +26,27 @@ Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT
    agent-backed generation before extending the experimental SDK; preserve
    legacy/default paths and backend neutrality. Validate bounded prompt
    fragments, streamed UTF-8, retention/acknowledgement and real history
-   reuse with the application-owned policy, no second language model.
+   reuse with the optional reusable conversational policy, no second language model.
 2. Qualify one native session with multiple runs and reliable lifecycle:
    output/order, state snapshots/resync, cancellation and quiescence,
    reset/detach/restart, bounded storage, memory pressure, errors and
    repeated operation. Use the linked SE1 layer and public native vectors
    first, not HTTP or a mandatory host daemon.
-3. Establish native composition with the [formal native voice module](https://github.com/JJDSNT/aros-inference/blob/main/docs/voice-architecture.md#formalized-native-voice-module); KITTY consumes voice independently of Agents, and Agents D3 uses inference.library for cognition. No Agents-owned audio runtime or mandatory voice dependency;
-   the application/controller owns audio and speech, the Agents library
-   owns native operation/cognition/authority. Correlate run, operation
-   and voice generations; ensure stop, provider quiescence and late
-   results cannot produce stale speech. Do not duplicate STT/TTS, history
-   or model ownership in Agents.
+3. Implement optional native voice perception/action integration (VO12,
+   VE4) against the [formal native voice module](https://github.com/JJDSNT/aros-inference/blob/main/docs/voice-architecture.md#formalized-native-voice-module).
+   Reuse D2 authority and SE1 operation/events; map typed observations
+   and speech actions with bounded native payloads, profile and operation
+   correlation, consent, cancellation and quiescence. Standalone Agents
+   and Voice stay independent; do not implement audio or model execution
+   in Agents.
+   Consolidate an optional reusable conversational component (VE5):
+   bounded structured history/context, text and voice turns, provider
+   binding, streaming, playback-progress-aware interruption semantics and
+   reset/close. Reuse SE1, with text-only and deterministic controls;
+   prove a minimal Shell consumer. KITTY consumes the same native capability
+   (VE6), not a second dialogue controller. No mandatory public ABI
+   or daemon; compare packaging and data-plane costs from evidence.
+
 4. Prove one bounded, real KITTY native tool path (typed proposal,
    validation, deterministic authorization, execution/result, denial,
    cancellation/unknown effect). The scalar D1/D2 observation/action
@@ -67,7 +78,7 @@ Acceptance: independent external AG-UI client demonstrates a native AROS agent r
 
 ## Delivery boundary and ownership
 
-Robust direct-native KITTY is the sole joint product delivery gate. SE2 retains its independent interoperability objective and separate future acceptance; its endpoint, independent-peer qualification and any experimental KITTY AG-UI client are deferred outside this Express. Inference E7 OpenAI-compatible serving is independent of this agent interaction endpoint. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
+Robust direct-native KITTY is the sole joint product delivery gate. SE2 retains its independent interoperability objective and separate future acceptance; its endpoint, independent-peer qualification and any experimental KITTY AG-UI client are deferred outside this Express. Inference E7 OpenAI-compatible serving is independent of this agent interaction endpoint. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. VE3–VE5 Agents-side provider and conversational components also belong in aros-agents; acoustic implementation remains in aros-inference. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
 
 Before starting, reconcile this plan with [delivery roadmap](delivery-roadmap.md), [providers](providers.md) and current implementation; choose concrete increments and qualification targets based on evidence.
 
