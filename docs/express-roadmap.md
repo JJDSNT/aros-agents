@@ -30,7 +30,7 @@ Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT
    reset/detach/restart, bounded storage, memory pressure, errors and
    repeated operation. Use the linked SE1 layer and public native vectors
    first, not HTTP or a mandatory host daemon.
-3. Establish native composition with existing Inference voice services;
+3. Establish native composition with the [formal native voice module](https://github.com/JJDSNT/aros-inference/blob/main/docs/voice-architecture.md#formalized-native-voice-module); KITTY consumes voice independently of Agents, and Agents D3 uses inference.library for cognition. No Agents-owned audio runtime or mandatory voice dependency;
    the application/controller owns audio and speech, the Agents library
    owns native operation/cognition/authority. Correlate run, operation
    and voice generations; ensure stop, provider quiescence and late
