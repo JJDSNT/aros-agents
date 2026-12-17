@@ -9,7 +9,7 @@ and the primary acceptance target for this Express cycle, coordinated
 with [Inference Express](https://github.com/JJDSNT/aros-inference/blob/main/docs/roadmap.md#inference-express--kitty-reference-delivery)
 and the [Sapience joint gate](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md#owner-direction--kitty-as-the-joint-express-reference-product-2026-12-16).
 SE1 remains closed. The [proposed joint execution roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md)
-requires J0 closure of existing Inference work before new joint implementation.
+requires J0 closure of existing Inference work before new joint implementation. J0 exit is a planning review, not approval to start the consumer. Wait for the applicable accepted [J1 provider contract handoff](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md#j1--matched-native-foundation-and-reusable-stages) from Inference; VE3 starts consumer adaptation only after the cognitive handoff, VE4 only after the independent voice handoff and VE3.
 SE2's AG-UI objective, approved pin and independent-peer acceptance remain
 on the general roadmap but are deferred beyond this Express. KITTY's
 sole delivery path here is direct native Agents integration; no AG-UI
@@ -20,19 +20,20 @@ The [Sapience Voice Express](https://github.com/JJDSNT/aros-sapience/blob/main/d
 
 Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT/aros-kitt/blob/main/docs/agents-integration.md)):
 
-1. Requalify D3 and SE1 against the **current matched Inference SDK** and
+1. **VE3 — after the accepted cognitive SDK handoff.** Requalify D3 and SE1 against the **current matched Inference SDK** and
    representative chat model. D3 pins v4 and lacks the current v6
    generation option used by ChatML (parse-special). Compare direct and
    agent-backed generation before extending the experimental SDK; preserve
    legacy/default paths and backend neutrality. Validate bounded prompt
-   fragments, streamed UTF-8, retention/acknowledgement and real history
-   reuse with the optional reusable conversational policy, no second language model.
-2. Qualify one native session with multiple runs and reliable lifecycle:
+   fragments, streamed UTF-8, retention/acknowledgement and prefix reuse
+   using bounded multi-turn fixtures, no second language model. Reusable
+   history policy itself is VE5, not a VE3 prerequisite.
+   Within the same VE3 evidence, qualify one native session with multiple runs and reliable lifecycle:
    output/order, state snapshots/resync, cancellation and quiescence,
    reset/detach/restart, bounded storage, memory pressure, errors and
    repeated operation. Use the linked SE1 layer and public native vectors
    first, not HTTP or a mandatory host daemon.
-3. Implement optional native voice perception/action integration (VO12,
+2. Implement optional native voice perception/action integration (VO12,
    VE4) against the [formal native voice module](https://github.com/JJDSNT/aros-inference/blob/main/docs/voice-architecture.md#formalized-native-voice-module).
    Reuse D2 authority and SE1 operation/events; map typed observations
    and speech actions with bounded native payloads, profile and operation
@@ -47,7 +48,7 @@ Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT
    (VE6), not a second dialogue controller. No mandatory public ABI
    or daemon; compare packaging and data-plane costs from evidence.
 
-4. Prove one bounded, real KITTY native tool path (typed proposal,
+3. **J4/VE6 — scoped product capability.** Prove one bounded, real KITTY native tool path (typed proposal,
    validation, deterministic authorization, execution/result, denial,
    cancellation/unknown effect). The scalar D1/D2 observation/action
    contract and D3 text are not a generic structured tool API. Add only
@@ -56,7 +57,7 @@ Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT
    tracked operations and richer MCP use remain work items, activated
    if concretely demanded by the reference product.
 
-Acceptance uses the actual KITTY text/voice/authorized-action scenario
+Record VE3–VE5 evidence in the Voice Express checkpoints, not independent duplicate milestones. Acceptance uses the actual KITTY text/voice/authorized-action scenario
 and [joint criteria](https://github.com/JJDSNT/aros-sapience/blob/main/docs/express-roadmap.md#joint-functional-acceptance),
 with D1–D4/SE1 native regressions, no-inference/no-MCP deterministic
 controls and exact matched dependency revisions. Report remaining
