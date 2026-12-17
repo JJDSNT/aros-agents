@@ -11,8 +11,10 @@ and the [Sapience joint gate](https://github.com/JJDSNT/aros-sapience/blob/main/
 SE1 remains closed. The [proposed joint execution roadmap](https://github.com/JJDSNT/aros-sapience/blob/main/docs/kitty-express-joint-roadmap.md)
 requires J0 closure of existing Inference work before new joint implementation.
 SE2's AG-UI objective, approved pin and independent-peer acceptance remain;
-KITTY is the actual native AG-UI client. Neither a protocol-only demo nor a
-native-only probe satisfies joint Express. Keep SE3–SE7 and all accepted
+KITTY's primary delivery is a direct native Agents client; it may also
+be used experimentally to validate AG-UI. SE2 and native product acceptance
+remain separate; a protocol demo does not prove native product robustness,
+and native acceptance does not prove AG-UI conformance. Keep SE3–SE7 and all accepted
 evidence; do not implement them prematurely.
 
 Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT/aros-kitt/blob/main/docs/agents-integration.md)):
@@ -35,7 +37,7 @@ Order work by actual consumer blockers (see [K3 audit](https://github.com/JJDSNT
    and voice generations; ensure stop, provider quiescence and late
    results cannot produce stale speech. Do not duplicate STT/TTS, history
    or model ownership in Agents.
-4. Implement SE2 with the pinned AG-UI 1.0 codec and session mapping; qualify the shared libwebsockets HTTP/SSE transport and independent peer before KITTY consumes it. Use explicit authenticated cancel, disconnect/observe semantics and bounded queues; do not duplicate a general HTTP engine.
+4. Independently implement SE2 with the pinned AG-UI 1.0 codec and session mapping; qualify the shared libwebsockets HTTP/SSE transport and independent peer. Use experimental KITTY AG-UI consumption to compare with its direct native path, without requiring SE2 for native product integration or shipment. Use explicit authenticated cancel, disconnect/observe semantics and bounded queues; do not duplicate a general HTTP engine.
 5. Prove one bounded, real KITTY native tool path (typed proposal,
    validation, deterministic authorization, execution/result, denial,
    cancellation/unknown effect). The scalar D1/D2 observation/action
@@ -67,7 +69,7 @@ Acceptance: independent external AG-UI client demonstrates a native AROS agent r
 
 ## Delivery boundary and ownership
 
-Robust native KITTY through SE2 AG-UI is the proposed joint Express gate. SE2 retains its independent interoperability objective; both product and protocol acceptance are required. Inference E7 OpenAI-compatible serving is independent of this agent interaction endpoint. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
+Robust direct-native KITTY is the joint product delivery gate. SE2 retains its independent interoperability objective and separate acceptance. KITTY may be used as an experimental AG-UI validation client in addition to the pinned independent peer; neither the experiment nor SE2 transport is a native-product prerequisite. Inference E7 OpenAI-compatible serving is independent of this agent interaction endpoint. SE3 A2UI, SE4 A2A, SE5 persistence/proactivity, SE6 workspace and SE7 integrated qualification remain in the master roadmap, outside the native gate. All runtime, adapter, reference test client and protocol qualification code for SE1–SE2 belongs in aros-agents. Sapience coordinates architecture and distribution. Preserve optional dependencies and native IPC; use existing repository layout rather than imposing a new directory structure. No new repository or ABI change is assumed.
 
 Before starting, reconcile this plan with [delivery roadmap](delivery-roadmap.md), [providers](providers.md) and current implementation; choose concrete increments and qualification targets based on evidence.
 
